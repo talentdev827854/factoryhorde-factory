@@ -253,6 +253,14 @@ Verified here:
 
   Tokens are characters / 4 and the cost applies Opus 5.5 list prices to them, without prompt caching.
   Run times are not comparable: every reply took a person-in-the-loop round trip.
+- Six harder tasks (`fixtures/tasks`: notes-api, csvstat, intervals, expr-lib, recipes-site,
+  budget-app), one bridge run each, graded by a separate strict agent that runs the delivery the way the
+  judge does (met / partial / unmet). All six scored full marks: 60 of 60 requirements met; visual
+  estimates 0.85 and 0.9 for the two sites. In CI both sites load in Chromium with no error,
+  no overflow and no small text at 390, 768 and 1280px. Estimated cost $0.59 to $2.08 per task
+  ($6.25 for all six): test engineer 35%, developer 31%, reviewer 15%, debugger 11%. The reviewer found
+  6 real defects across the four non-website tasks; the judges then listed only defects outside the
+  requirements (robustness and security details), which a stricter real judge may still count.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
   reviewer, so those two stages carry the repair loop.
