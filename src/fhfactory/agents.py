@@ -28,7 +28,8 @@ relative paths. A website must work when served with `python -m http.server` fro
 specification asks for them or a user needs them to run the project.
 - Handle the error cases and edge cases the specification names; they are graded like the main path.
 - What a user stores, exports or saves must come back complete. Try the full round trip into an empty \
-state with awkward data: two identical records, quotes, separators, line breaks and non-ASCII text.
+state with awkward data: two identical records, quotes, separators, non-ASCII text, and line breaks only \
+where a field already accepts them. Do not add input features for the sake of such a test.
 - Everything in the project root is delivered. Try the program out in a temporary copy or directory, so \
 the data, cache and log files it creates do not end up in the delivery.
 """

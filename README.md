@@ -268,7 +268,7 @@ Verified here:
   ($6.25 for all six): test engineer 35%, developer 31%, reviewer 15%, debugger 11%. The reviewer found
   4 real defects across the four non-website tasks; the judges then listed only defects outside the
   requirements (robustness and security details), which a stricter real judge may still count.
-- Two live runs of the published image (commit `0324776`) with Claude Opus 5.5 through OpenRouter and the
+- Live runs of the published image (commit `0324776`) with Claude Opus 5.5 through OpenRouter and the
   executor's flags, one run per task:
 
   | Task | Graded | Time | Model calls | Tokens | Billed |
@@ -280,16 +280,17 @@ Verified here:
   always visible (`display` overriding `hidden`), and a CSV import that dropped one of two identical
   entries. The browser check now reports the first, and the prompts now ask for full round trips with
   identical records. The visual reviewer had only seen the empty page; it now also gets pictures of the
-  site in use. These changes have not had a live run yet.
+  site in use. With these changes (commit `0746cd2`) a second budget-app run met 9/9 in the same browser
+  test in 17 min 6 s for $2.03 (53 calls, 963,769 tokens): the visual reviewer found three layout defects,
+  the debugger fixed them and the second review confirmed it. The changes came from this very task, so the
+  better score is no independent evidence.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
   reviewer, so those two stages carry the repair loop.
 
 Not verified, and to do before committing the image on chain:
 
-- **Few live runs.** Two tasks, one run each, say little about how results vary between runs or task types.
-- **The repair loop with a live model.** Neither live run found a defect, so the debugger and the second
-  review have not run through the production model.
+- **Few live runs.** Three runs of two tasks say little about how results vary between runs or task types.
 - **The upstream runner.** The image has run with the executor's flags, not through FactoryHorde's runner.
 - **Fallback models.** OpenRouter accepts the Anthropic spelling `claude-opus-5-5`; the fallback models in
   the list have never been needed, so they are untested.
