@@ -36,7 +36,8 @@ SCHEMAS = {
     },
     "run_command": {
         "description": (
-            "Run a POSIX shell command from the working directory and get its exit code, stdout and stderr. "
+            "Run a command with /bin/sh (plain POSIX sh, no bash extensions) from the working directory and "
+            "get its exit code, stdout and stderr. For a local server, let the system pick a free port. "
             "There is no internet and nothing can be installed. Start servers in the background with output "
             "redirected, and keep every command short: it is killed at the timeout."
         ),

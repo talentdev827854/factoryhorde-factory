@@ -11,9 +11,10 @@ from acceptance import CHECKERS, score
 from conftest import ROOT, ScriptedModel, write_input, writes
 from variants import VARIANTS
 
-from fhfactory import agents
+from fhfactory import agents, pipeline
 from fhfactory.cli import main
 from fhfactory.pipeline import StopRequested
+from fhfactory.verify import Report
 
 APPROVE = json.dumps({"verdicts": [], "defects": [], "approve": True})
 REJECT = json.dumps({"verdicts": [], "defects": ["done does not store completion"], "approve": False})
@@ -161,3 +162,40 @@ def test_website_task_gets_design_guidance(factory_env):
     assert code == 0
     assert agents.WEBSITE in developer["system"]
     assert output_files(factory_env.output) == VARIANTS["shopping-list"]["working"]
+
+
+def test_visual_review_findings_reach_the_debugger(factory_env, monkeypatch):
+    task = write_input(factory_env.input, "shopping-list", checks=["visual-v1"])
+
+    def verify_with_screenshot(root, home, scratch, timeout, browser, specification, screenshots):
+        screenshots.mkdir(parents=True, exist_ok=True)
+        (screenshots / "index-390.png").write_bytes(b"png")
+        return Report()
+
+    monkeypatch.setattr(pipeline, "verify", verify_with_screenshot)
+    plan = scripts("shopping-list", task, "working", [["Fixed."]])
+    plan["tester"] = [["No checks."]]
+    plan["visual"] = [[json.dumps({"issues": ["the heading overlaps the form at 390px"]})]]
+    model = ScriptedModel(plan)
+
+    code = main(client=model)
+
+    repairs = [r["messages"][0]["content"] for r in model.requests if "debugging engineer" in r["system"]]
+    assert code == 0
+    assert report(factory_env)["visual_review"] == {"screenshots": 1, "issues": ["the heading overlaps the form at 390px"]}
+    assert [text.split("# Defects to fix")[1].strip() for text in repairs] == [
+        "The independent review found:\n- Visual: the heading overlaps the form at 390px\n\nFix them now."
+    ]
+
+
+def test_requirement_the_reviewer_finds_unmet_is_repaired(factory_env):
+    task = write_input(factory_env.input, "todo")
+    review = json.dumps({"verdicts": [{"id": "R5", "verdict": "partial", "evidence": "done prints but does not save"}], "defects": []})
+    model = ScriptedModel(scripts("todo", task, "working", [["Fixed."]], review))
+
+    main(client=model)
+
+    repairs = [r["messages"][0]["content"] for r in model.requests if "debugging engineer" in r["system"]]
+    assert [text.split("# Defects to fix")[1].strip() for text in repairs] == [
+        "The independent review found:\n- Requirement R5 is partial: done prints but does not save\n\nFix them now."
+    ]

@@ -16,6 +16,7 @@ ROLE_MARKERS = {
     "tester": "test engineer of",
     "debugger": "debugging engineer",
     "reviewer": "independent code reviewer of",
+    "visual": "visual reviewer of",
 }
 
 

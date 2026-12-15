@@ -19,6 +19,9 @@ DEFAULT_PRICES: dict[str, tuple[float, float, float]] = {
     "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
 }
+# OpenRouter, which production's proxy forwards to, lists the same models under its own spelling.
+DEFAULT_PRICES.update({f"anthropic/{name[:-2]}.{name[-1]}": price for name, price in list(DEFAULT_PRICES.items())})
+DEFAULT_FALLBACKS = "anthropic/claude-opus-5.5,claude-sonnet-5-5,anthropic/claude-sonnet-5.5"
 
 DEFAULT_EFFORT = {
     "analyst": "low",
@@ -83,6 +86,7 @@ class Config:
     stream: bool
     prompt_cache: bool
     browser_checks: bool
+    visual_review: bool
     prices: dict[str, tuple[float, float, float]]
 
     @classmethod
@@ -100,7 +104,7 @@ class Config:
             output_dir=Path(env.get("FACTORY_OUTPUT_DIR", "/output")),
             work_dir=Path(env.get("FACTORY_WORK_DIR", "/tmp/factory")),
             models=_role_map("FACTORY_MODEL", "claude-opus-5-5"),
-            model_fallbacks=[m for m in env.get("FACTORY_MODEL_FALLBACKS", "claude-sonnet-5-5").split(",") if m],
+            model_fallbacks=[m for m in env.get("FACTORY_MODEL_FALLBACKS", DEFAULT_FALLBACKS).split(",") if m],
             efforts=_role_map("FACTORY_EFFORT", DEFAULT_EFFORT),
             max_steps=steps,
             max_tokens=int(env.get("FACTORY_MAX_TOKENS", "32000")),
@@ -116,5 +120,6 @@ class Config:
             stream=env.get("FACTORY_STREAM", "1") == "1",
             prompt_cache=env.get("FACTORY_PROMPT_CACHE", "1") == "1",
             browser_checks=env.get("FACTORY_BROWSER_CHECKS", "1") == "1",
+            visual_review=env.get("FACTORY_VISUAL_REVIEW", "1") == "1",
             prices=prices,
         )

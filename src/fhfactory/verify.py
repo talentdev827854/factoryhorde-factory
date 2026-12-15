@@ -7,7 +7,9 @@ errors or horizontal overflow. An "error" is a defect to repair; a "warning" is 
 
 import ast
 import functools
+import html
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +34,8 @@ ASSET_ATTRIBUTES = {
     "a": ("href",),
 }
 JS_SUFFIXES = (".js", ".mjs", ".cjs")
+QUOTED = re.compile(r'"([^"\n]{3,60})"|`([^`\n]{2,60})`|“([^”\n]{3,60})”')
+MAX_QUOTED_WARNINGS = 10
 
 
 @dataclass
@@ -229,13 +233,39 @@ def _check_site(root: Path, files: list[Path], home: Path, scratch: Path, report
             report.errors.append(f"{path.relative_to(root).as_posix()} loads a resource from the internet; bundle it instead")
 
 
-def _browser_check(root: Path, home: Path, scratch: Path, report: Report) -> None:
+def _check_quoted_texts(root: Path, files: list[Path], specification: str, report: Report) -> None:
+    """Texts the specification puts in quotes or backticks are usually exact names, labels or messages."""
+    quoted = {next(group for group in match.groups() if group) for match in QUOTED.finditer(specification)}
+    # A quote with a number in it is mostly an example of computed output, which no file contains.
+    quoted = {text for text in quoted if not any(character.isdigit() for character in text)}
+    if not quoted:
+        return
+    corpus = "\n".join(
+        f"{path.relative_to(root).as_posix()}\n{path.read_text(encoding='utf-8', errors='replace')}"
+        for path in files
+        if path.stat().st_size < 1_000_000
+    )
+    missing = sorted(text for text in quoted if text not in corpus and html.escape(text) not in corpus)
+    for text in missing[:MAX_QUOTED_WARNINGS]:
+        report.warnings.append(
+            f"the specification quotes `{text}`, but no project file contains that exact text. If it is a "
+            "file name, label, message, command or identifier the project must have, use it exactly; "
+            "ignore this if it is only an example of user input"
+        )
+
+
+def _browser_check(root: Path, home: Path, scratch: Path, screenshots: Path | None, report: Report) -> None:
     script = Path(__file__).with_name("browser_check.py")
     result_path = scratch / "browser.json"
     result_path.unlink(missing_ok=True)
+    command = [sys.executable, str(script), str(root), str(result_path)]
+    if screenshots:
+        shutil.rmtree(screenshots, ignore_errors=True)
+        screenshots.mkdir(parents=True)
+        command.append(str(screenshots))
     try:
         subprocess.run(
-            [sys.executable, str(script), str(root), str(result_path)],
+            command,
             cwd=scratch,
             timeout=150,
             capture_output=True,
@@ -277,11 +307,20 @@ def _run_project_tests(root: Path, files: list[Path], home: Path, timeout: int, 
                 report.errors.append(f"npm test fails:\n{clip(output, 3000)}")
 
 
-def verify(root: Path, home: Path, scratch: Path, command_timeout: int = 120, browser: bool = True) -> Report:
+def verify(
+    root: Path,
+    home: Path,
+    scratch: Path,
+    command_timeout: int = 120,
+    browser: bool = True,
+    specification: str = "",
+    screenshots: Path | None = None,
+) -> Report:
     scratch.mkdir(parents=True, exist_ok=True)
     report = Report()
     files = project_files(root)
     _check_tree(root, files, report)
+    _check_quoted_texts(root, files, specification, report)
     suffixes = {path.suffix for path in files}
     is_site = any(path.suffix in (".html", ".htm") for path in files)
     if ".py" in suffixes:
@@ -295,7 +334,7 @@ def verify(root: Path, home: Path, scratch: Path, command_timeout: int = 120, br
         report.kinds.append("website")
         _check_site(root, files, home, scratch, report)
         if browser:
-            _browser_check(root, home, scratch, report)
+            _browser_check(root, home, scratch, screenshots, report)
         else:
             report.skipped.append("browser check (disabled)")
     _run_project_tests(root, files, home, command_timeout, report)

@@ -4,9 +4,11 @@ The project is published as soon as it exists and again whenever a later state c
 well, so a stop, a spent budget or an outage at any point still leaves the best project in /output.
 """
 
+import base64
 import shutil
 import sys
 import time
+import traceback
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -24,6 +26,7 @@ READ_ONLY_TOOLS = ("read_file", "list_files", "run_command")
 TIME_SHARE = {"developer": 0.40, "tester": 0.20, "debugger": 0.15, "reviewer": 0.12}
 # Seconds that must be left to start a stage; with less, the factory publishes what it has.
 MIN_SECONDS = {"developer": 120, "tester": 240, "debugger": 150, "reviewer": 180}
+MAX_SCREENSHOTS = 6
 
 
 class StopRequested(Exception):
@@ -69,10 +72,12 @@ class Factory:
         self.review = work / "review"
         self.scratch = work / "scratch"
         self.home = work / "home"
+        self.shots = work / "shots"
         for folder in (self.project, self.qa, self.scratch, self.home):
             folder.mkdir(parents=True, exist_ok=True)
         self.requirements: list[dict] = []
         self.brief = ""
+        self.harness_output = ""
         self.website = False
         self.best_defects: int | None = None
         self.published: list[str] = []
@@ -107,7 +112,10 @@ class Factory:
         return result
 
     def _requirements_text(self) -> str:
-        return "\n".join(f"{r['id']}: {r['text']}" for r in self.requirements)
+        return "\n".join(
+            f"{r['id']}: {r['text']}" + (f"\n    How to observe it: {r['verify']}" if r["verify"] else "")
+            for r in self.requirements
+        )
 
     def _context(self) -> str:
         return f"# Specification\n\n{self.task.specification}\n\n# Requirements\n\n{self._requirements_text()}"
@@ -171,21 +179,27 @@ class Factory:
         self._agent(
             "tester",
             agents.TESTER,
-            f"{self._context()}\n\nHow each requirement can be observed:\n"
-            + "\n".join(f"{r['id']}: {r['verify']}" for r in self.requirements if r["verify"])
-            + "\n\nWrite and run run_checks.py now.",
+            f"{self._context()}\n\nWrite and run run_checks.py now.",
             self._toolbox(self.qa),
         )
 
     def evaluate(self) -> Evaluation:
         started = time.monotonic()
-        report = verify(self.project, self.home, self.scratch, self.config.command_timeout, self.config.browser_checks)
+        report = verify(
+            self.project,
+            self.home,
+            self.scratch,
+            self.config.command_timeout,
+            self.config.browser_checks,
+            self.task.specification,
+            self.shots,
+        )
         evaluation = Evaluation(report)
         if (self.qa / "run_checks.py").is_file():
             timeout = max(30, min(300, self.deadline.remaining() - self.config.finalize_reserve_seconds))
             code, output = run(f'"{sys.executable}" run_checks.py', self.qa, timeout, self.home)
             evaluation.harness_ran = True
-            evaluation.harness_output = output
+            evaluation.harness_output = self.harness_output = output
             evaluation.harness_failures = [line for line in output.splitlines() if line.startswith("FAIL")]
             if code != 0 and not evaluation.harness_failures:
                 evaluation.harness_failures = [f"run_checks.py exited with code {code} without a result"]
@@ -195,6 +209,8 @@ class Factory:
             errors=len(report.errors),
             warnings=len(report.warnings),
             harness_failures=len(evaluation.harness_failures),
+            harness_passed=sum(line.startswith("PASS") for line in evaluation.harness_output.splitlines()),
+            harness_skipped=sum(line.startswith("SKIP") for line in evaluation.harness_output.splitlines()),
             skipped=report.skipped,
         )
         return evaluation
@@ -230,11 +246,20 @@ class Factory:
         result = self._agent(
             "reviewer",
             agents.REVIEWER,
-            f"{self._context()}\n\nReview the project in the working directory now.",
+            f"{self._context()}\n\nFiles in the project:\n"
+            + "\n".join(path.relative_to(self.review).as_posix() for path in project_files(self.review)[:200])
+            + (f"\n\nThe test engineer's checks last printed:\n{clip(self.harness_output, 3000)}" if self.harness_output else "")
+            + "\n\nReview the project in the working directory now.",
             self._toolbox(self.review, READ_ONLY_TOOLS),
         )
         verdict = agents.parse_json(result.text) or {}
         defects = [str(d) for d in verdict.get("defects") or [] if d]
+        # A requirement judged short of met is a defect even when the reviewer listed none for it.
+        defects += [
+            f"Requirement {v.get('id')} is {v['verdict']}: {v.get('evidence', '')}"
+            for v in verdict.get("verdicts") or []
+            if isinstance(v, dict) and str(v.get("verdict", "")).lower() in ("partial", "unmet")
+        ]
         self.summary["review"] = {
             "approve": bool(verdict.get("approve")) and not defects,
             "verdicts": verdict.get("verdicts") or [],
@@ -243,6 +268,26 @@ class Factory:
             "seconds": round(time.monotonic() - started, 1),
         }
         return defects
+
+    def visual_review(self) -> list[str]:
+        """Show the model the screenshots of the last browser check and ask what a visual audit would fault."""
+        shots = sorted(self.shots.glob("*.png"))[:MAX_SCREENSHOTS]
+        if not (self.website and self.config.visual_review and shots):
+            return []
+        self.deadline.require(MIN_SECONDS["reviewer"] + self.config.finalize_reserve_seconds)
+        progress("Checking how the pages look")
+        started = time.monotonic()
+        content: list[dict] = []
+        for shot in shots:
+            content.append({"type": "text", "text": f"{shot.stem.rsplit('-', 1)[0]} at {shot.stem.rsplit('-', 1)[1]}px wide:"})
+            data = base64.standard_b64encode(shot.read_bytes()).decode()
+            content.append({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}})
+        content.append({"type": "text", "text": f"{self._context()}\n\nList the visual defects now."})
+        message = self.llm.complete("reviewer", agents.system_prompt(agents.VISUAL_REVIEWER, True), [{"role": "user", "content": content}])
+        issues = [str(i) for i in (agents.parse_json(agents.text_of(message)) or {}).get("issues") or [] if i]
+        self.summary["visual_review"] = {"screenshots": len(shots), "issues": issues}
+        self._stage("visual_review", started, issues=len(issues))
+        return [f"Visual: {issue}" for issue in issues]
 
     # -- the workflow ----------------------------------------------------------------------------
 
@@ -257,16 +302,26 @@ class Factory:
             log("tester_skipped", reason=str(error))
         evaluation = self.evaluate()
         self.checkpoint(evaluation)
+        advised = False
         for round_number in range(1, self.config.repair_rounds + 1):
-            self.summary["rounds"].append({"round": round_number, "defects": evaluation.defects})
+            warnings = len(evaluation.report.warnings)
+            self.summary["rounds"].append({"round": round_number, "defects": evaluation.defects, "warnings": warnings})
             if not evaluation.defects:
-                break
-            self.repair(evaluation.text(), f"Fixing {evaluation.defects} problem(s), round {round_number}")
+                # Warnings alone get one round: they are advice, and a second pass rarely adds anything.
+                if advised or not warnings:
+                    break
+                advised = True
+            self.repair(evaluation.text(), f"Fixing {evaluation.defects or warnings} problem(s), round {round_number}")
             evaluation = self.evaluate()
             self.checkpoint(evaluation)
         defects = self.review_project()
+        try:
+            defects += self.visual_review()
+        except (LLMUnavailable, Refused) as error:
+            # A proxy that takes no images must not end the run.
+            log("visual_review_skipped", reason=str(error)[:200])
         if defects:
-            self.repair("The independent reviewer found:\n" + "\n".join(f"- {d}" for d in defects), "Fixing review findings")
+            self.repair("The independent review found:\n" + "\n".join(f"- {d}" for d in defects), "Fixing review findings")
             self.checkpoint(self.evaluate())
         self.summary["remaining_defects"] = self.best_defects
 
@@ -277,6 +332,10 @@ class Factory:
         except STOPPING as error:
             self.summary["stopped"] = f"{type(error).__name__}: {error}"
             log("stopped_early", reason=self.summary["stopped"])
+        except Exception as error:
+            # A bug or an unexpected reply must not cost the project that is already built.
+            self.summary["stopped"] = f"crash: {type(error).__name__}: {error}"
+            log("crashed", reason=self.summary["stopped"], trace=traceback.format_exc()[-2000:])
         if self.best_defects is None and not self.published:
             # Nothing was ever checked: an unfinished project is still worth more than none.
             self.checkpoint(None)

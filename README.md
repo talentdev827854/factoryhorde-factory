@@ -80,7 +80,7 @@ baked into the image; change them with `ENV` lines in the `Dockerfile`.
 | --- | --- | --- |
 | `FACTORY_MODEL` | `claude-opus-5-5` | Model for every role |
 | `FACTORY_MODEL_<ROLE>` | | Model for one role: `ANALYST`, `ARCHITECT`, `DEVELOPER`, `TESTER`, `DEBUGGER`, `REVIEWER` |
-| `FACTORY_MODEL_FALLBACKS` | `claude-sonnet-5-5` | Comma-separated models tried when one is unknown to the proxy or declines |
+| `FACTORY_MODEL_FALLBACKS` | `anthropic/claude-opus-5.5,claude-sonnet-5-5,anthropic/claude-sonnet-5.5` | Comma-separated models tried when one is unknown to the proxy or declines |
 | `FACTORY_EFFORT`, `FACTORY_EFFORT_<ROLE>` | `low` for analyst and architect, `medium` otherwise | `output_config.effort`; empty sends none |
 | `FACTORY_MAX_TOKENS` | `32000` | Output limit of one model call |
 | `FACTORY_TOKEN_BUDGET` | `4000000` | Total tokens (input, output and cache) after which no further call is made |
@@ -95,6 +95,7 @@ baked into the image; change them with `ENV` lines in the `Dockerfile`.
 | `FACTORY_STREAM` | `1` | Stream model replies |
 | `FACTORY_PROMPT_CACHE` | `1` | Send `cache_control` so repeated conversation prefixes are billed as cache reads |
 | `FACTORY_BROWSER_CHECKS` | `1` | Chromium checks of websites |
+| `FACTORY_VISUAL_REVIEW` | `1` | Show the model screenshots of a website at 1280, 768 and 390px and repair what it faults |
 | `FACTORY_PRICES` | | JSON `{"model": [input, output, cache_read]}` in USD per million tokens, for the cost estimate |
 
 To spend less, set cheaper models per role, for example `FACTORY_MODEL_ANALYST=claude-haiku-5-5` and
@@ -230,18 +231,37 @@ The cost is an estimate from the token counts the proxy reports and Anthropic's 
 
 Verified here:
 
-- 32 tests pass on Python 3.11 under WSL Ubuntu 24.04. 2 are skipped because Chromium does not start
+- 35 tests pass on Python 3.11 under WSL Ubuntu 24.04. 2 are skipped because Chromium does not start
   there: the browser-driven behavior checks of the shopping list and the unit converter. So
-  `browser_check.py` and the two website acceptance checkers have never run.
+  `browser_check.py`, its screenshots and the two website acceptance checkers have never run locally.
 - The model client was exercised through the real Anthropic SDK against a local stand-in for the proxy.
+- One end-to-end run per fixture with a real model answering through `devtools/bridge.py` (Claude
+  Fable 5.2 agents replying by hand, not the production model or proxy), on the code before the
+  visual review and prompt changes that the runs led to:
+
+  | Fixture | Exit | Acceptance | Model calls | Tokens (est.) | Cost (est.) | Repair rounds |
+  |---|---|---|---|---|---|---|
+  | todo | 0 | 7/7 | 11 | 58,257 | $0.49 | 1, after review |
+  | samplelib | 0 | 4/4 | 8 | 18,995 | $0.15 | 0 |
+  | shopping-list | 0 | not graded (no browser) | 9 | 41,272 | $0.34 | 0 |
+  | unit-converter | 0 | not graded (no browser) | 15 | 95,450 | $0.66 | 1, after review |
+
+  Tokens are characters / 4 and the cost applies Opus 5.5 list prices to them, without prompt caching.
+  Run times are not comparable: every reply took a person-in-the-loop round trip.
+- `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
+  flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
+  reviewer, so those two stages carry the repair loop.
 
 Not verified, and to do before committing the image on chain:
 
-- **No live model run.** No credentials were available, so the prompts have never produced a project
-  and there are no measured scores, times or costs. Run `devtools/run_fixture.py --all` first.
-- **The image has not been built.** There was no Docker on the development machine.
-- **Model IDs through the proxy.** Production's proxy forwards to OpenRouter's Anthropic-compatible
-  endpoint. Whether it accepts `claude-opus-5-5` and `claude-sonnet-5-5` under those names is untested.
-  An unknown model is skipped for the next in the list, so set `FACTORY_MODEL` and
-  `FACTORY_MODEL_FALLBACKS` to names it serves.
+- **No run through the production model and proxy.** The bridge runs prove the workflow and prompts
+  produce passing projects; they do not measure Opus 5.5 through OpenRouter, real token counts or time.
+- **Websites never seen in a browser.** Neither the factory's browser check and visual review nor the
+  two website acceptance checkers have run against a generated site.
+- **The image has not been built.** There was no Docker on the development machine. The first CI run
+  passed the test step and failed the lock-export comparison, so the image job was skipped; the
+  workflow now pins the uv version used to write the locks.
+- **Model IDs through the proxy.** OpenRouter lists `anthropic/claude-opus-5.5` and
+  `anthropic/claude-sonnet-5.5`. Whether its Anthropic-compatible endpoint also takes the Anthropic
+  spellings is untested, so both are in the fallback list and an unknown one is skipped.
 - **Never judged.** The project has not been through FactoryHorde's judge.

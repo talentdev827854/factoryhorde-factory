@@ -167,3 +167,13 @@ def test_duplicate_manifest_keys_are_refused(tmp_path):
 
     with pytest.raises(InputError, match="duplicate JSON key 'protocol_version'"):
         load_task(tmp_path)
+
+
+def test_text_the_specification_quotes_but_the_project_lacks_is_a_warning(tmp_path):
+    page = '<title>Unit converter</title><meta name="viewport" content="width=device-width"><h1>Unit converter</h1>'
+    root = write_project(tmp_path / "project", {"index.html": page})
+    specification = 'The heading is "Unit converter", the button says "To miles" and "10 km = 6.21 mi" is shown.'
+
+    report = verify(root, tmp_path / "home", tmp_path / "scratch", browser=False, specification=specification)
+
+    assert [warning.split("`")[1] for warning in report.warnings] == ["To miles"]

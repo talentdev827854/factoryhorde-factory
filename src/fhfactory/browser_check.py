@@ -1,6 +1,6 @@
 """Load every root page of a static site in headless Chromium and report what a visitor would hit.
 
-Run as its own process (`browser_check.py SITE_ROOT RESULT_JSON`) so a stuck browser cannot stall the
+Run as its own process (`browser_check.py SITE_ROOT RESULT_JSON [SCREENSHOT_DIR]`) so a stuck browser cannot stall the
 factory. The widths are the ones the judge's visual audit measures.
 """
 
@@ -15,6 +15,7 @@ WIDTHS = ((1280, 800), (768, 1024), (390, 844))
 OVERFLOW_TOLERANCE_PX = 1
 MIN_FONT_PX = 12
 MAX_SMALL_TEXT_SHARE = 0.2
+MAX_SHOT_HEIGHT = 2400
 
 SMALL_TEXT_SHARE = """
 () => {
@@ -37,7 +38,7 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def check(root: Path) -> dict[str, object]:
+def check(root: Path, screenshots: Path | None = None) -> dict[str, object]:
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
@@ -81,6 +82,13 @@ def check(root: Path) -> dict[str, object]:
                         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                         blank = page.evaluate("!document.body || !document.body.innerText.trim()")
                         small_share = page.evaluate(SMALL_TEXT_SHARE)
+                        if screenshots:
+                            tall = min(page.evaluate("document.documentElement.scrollHeight"), MAX_SHOT_HEIGHT)
+                            page.screenshot(
+                                path=screenshots / f"{Path(name).stem}-{width}.png",
+                                full_page=True,
+                                clip={"x": 0, "y": 0, "width": width, "height": max(tall, height)},
+                            )
                     except Error as error:
                         problems.append(f"page did not load: {error}")
                         overflow, blank, small_share = 0, False, 0
@@ -103,4 +111,5 @@ def check(root: Path) -> dict[str, object]:
 
 
 if __name__ == "__main__":
-    Path(sys.argv[2]).write_text(json.dumps(check(Path(sys.argv[1]))), encoding="utf-8")
+    shots = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    Path(sys.argv[2]).write_text(json.dumps(check(Path(sys.argv[1]), shots)), encoding="utf-8")
