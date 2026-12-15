@@ -243,8 +243,12 @@ Verified here:
   |---|---|---|---|---|---|---|
   | todo | 0 | 7/7 | 11 | 58,257 | $0.49 | 1, after review |
   | samplelib | 0 | 4/4 | 8 | 18,995 | $0.15 | 0 |
-  | shopping-list | 0 | not graded (no browser) | 9 | 41,272 | $0.34 | 0 |
-  | unit-converter | 0 | not graded (no browser) | 15 | 95,450 | $0.66 | 1, after review |
+  | shopping-list | 0 | 5/5 (graded in CI) | 9 | 41,272 | $0.34 | 0 |
+  | unit-converter | 0 | 5/5 (graded in CI) | 15 | 95,450 | $0.66 | 1, after review |
+
+  The two sites are kept in `fixtures/generated` and graded by `tests/test_generated.py` in CI, where
+  Chromium runs; the factory's browser check finds no error or warning in them, and CI uploads their
+  screenshots as the `screenshots` artifact.
 
   Tokens are characters / 4 and the cost applies Opus 5.5 list prices to them, without prompt caching.
   Run times are not comparable: every reply took a person-in-the-loop round trip.
@@ -256,11 +260,10 @@ Not verified, and to do before committing the image on chain:
 
 - **No run through the production model and proxy.** The bridge runs prove the workflow and prompts
   produce passing projects; they do not measure Opus 5.5 through OpenRouter, real token counts or time.
-- **No model-generated website seen in a browser.** In CI all 37 tests pass with Chromium, so the
-  browser check and the website acceptance checkers work on the hand-written fixture sites. The sites
-  the model generated in the bridge runs, and the visual review, have not been through a browser.
-- **The image build is unconfirmed.** There was no Docker on the development machine; check the
-  latest run of the publish workflow.
+- **The visual review has not run for real.** In CI all 39 tests pass with Chromium and the
+  screenshots it would be shown are produced, but no model has reviewed them inside a factory run.
+- **The image builds in CI but has never been run.** The publish workflow pushes it to GHCR; nobody
+  has started it with the executor's flags or put it through the upstream runner.
 - **Model IDs through the proxy.** OpenRouter lists `anthropic/claude-opus-5.5` and
   `anthropic/claude-sonnet-5.5`. Whether its Anthropic-compatible endpoint also takes the Anthropic
   spellings is untested, so both are in the fallback list and an unknown one is skipped.
