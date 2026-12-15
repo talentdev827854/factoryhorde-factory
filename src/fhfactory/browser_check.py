@@ -32,6 +32,13 @@ SMALL_TEXT_SHARE = """
 }
 """.replace("MIN_FONT", str(MIN_FONT_PX))
 
+# `hidden` is only a default style: any author `display` rule shows the element again.
+SHOWN_THOUGH_HIDDEN = """
+() => [...document.querySelectorAll('[hidden]:not([hidden="until-found"])')]
+  .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+  .map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.className ? '.' + String(e.className).split(' ')[0] : ''))
+"""
+
 
 class _Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
@@ -82,6 +89,10 @@ def check(root: Path, screenshots: Path | None = None) -> dict[str, object]:
                         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                         blank = page.evaluate("!document.body || !document.body.innerText.trim()")
                         small_share = page.evaluate(SMALL_TEXT_SHARE)
+                        problems.extend(
+                            f"{element} has the hidden attribute but is visible, because a CSS display rule overrides it"
+                            for element in page.evaluate(SHOWN_THOUGH_HIDDEN)
+                        )
                         if screenshots:
                             tall = min(page.evaluate("document.documentElement.scrollHeight"), MAX_SHOT_HEIGHT)
                             page.screenshot(

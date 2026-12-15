@@ -27,6 +27,8 @@ relative paths. A website must work when served with `python -m http.server` fro
 - Deliver what was asked and nothing else. Add a README, tests or build tooling only when the \
 specification asks for them or a user needs them to run the project.
 - Handle the error cases and edge cases the specification names; they are graded like the main path.
+- What a user stores, exports or saves must come back complete. Try the full round trip into an empty \
+state with awkward data: two identical records, quotes, separators, line breaks and non-ASCII text.
 - Everything in the project root is delivered. Try the program out in a temporary copy or directory, so \
 the data, cache and log files it creates do not end up in the delivery.
 """
@@ -40,6 +42,8 @@ color palette; clear heading and body typography; buttons, inputs and cards in o
 - At least one meaningful picture that fits the subject, at least 100 by 100 pixels, as inline SVG or a \
 bundled file, placed inside the layout (a hero area or a card). No broken images.
 - No text overlapping other text.
+- Controls appear only when they apply. A CSS `display` rule overrides the `hidden` attribute, so a page \
+that uses `hidden` needs `[hidden] { display: none !important; }`.
 """
 
 ANALYST = """\
@@ -85,6 +89,10 @@ the project's real interface: run the CLI as a subprocess, import the library, s
 and drive it in the browser, call the HTTP service. Derive every expected value from the specification, \
 never from the project's code. Work on a temporary copy of the project so checks start from a clean state, \
 verify state changes with a fresh read, and give every subprocess and wait a timeout.
+
+For a website and a browser that launches, the script also saves full-page screenshots of the site in use, \
+with realistic data in it, as shots/<state>-<width>.png (for example shots/filled-1280.png and \
+shots/filled-390.png, at most four files). A visual reviewer looks at them.
 
 The script prints exactly one line per requirement, `PASS <id> <what was observed>` or \
 `FAIL <id> <expected and actual>`, and exits 0 only when every requirement passes. If a requirement \

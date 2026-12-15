@@ -238,3 +238,17 @@ raise SystemExit(count == 0)
     summary = report(factory_env)
     assert (code, summary["rounds"], "debugger" in model.runs) == (0, [{"round": 1, "defects": 0, "warnings": 1}], False)
     assert any("failed once and passed when repeated: FAIL R1 timed out" in r["messages"][0]["content"] for r in model.requests)
+
+
+def test_only_pictures_the_api_accepts_reach_the_visual_review(tmp_path):
+    def png(name, width, height):
+        path = tmp_path / name
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(8) + width.to_bytes(4, "big") + height.to_bytes(4, "big"))
+        return path
+
+    (tmp_path / "text-390.png").write_text("not a picture")
+    found = [
+        pipeline.usable_screenshot(path)
+        for path in (png("a-390.png", 390, 3201), png("b-390.png", 390, 9000), tmp_path / "text-390.png", tmp_path / "none-1.png")
+    ]
+    assert found == [True, False, False, False]

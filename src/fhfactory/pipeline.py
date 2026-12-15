@@ -26,7 +26,11 @@ READ_ONLY_TOOLS = ("read_file", "list_files", "run_command")
 TIME_SHARE = {"developer": 0.40, "tester": 0.20, "debugger": 0.15, "reviewer": 0.12}
 # Seconds that must be left to start a stage; with less, the factory publishes what it has.
 MIN_SECONDS = {"developer": 120, "tester": 240, "debugger": 150, "reviewer": 180}
-MAX_SCREENSHOTS = 6
+MAX_SCREENSHOTS = 8
+MAX_IN_USE_SCREENSHOTS = 4
+# The API refuses larger pictures, and one refused picture would cost the whole visual review.
+MAX_SCREENSHOT_PIXELS = 7000
+MAX_SCREENSHOT_BYTES = 3_000_000
 
 
 class StopRequested(Exception):
@@ -38,6 +42,15 @@ STOPPING = (OutOfTime, BudgetExceeded, LLMUnavailable, Refused, StopRequested)
 
 # A failed run of the checks is repeated only while this much time is left.
 RECHECK_MIN_SECONDS = 300
+
+
+def usable_screenshot(path: Path) -> bool:
+    """Whether a picture the test engineer's script made can be sent to the model."""
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_SCREENSHOT_BYTES:
+        return False
+    header = path.read_bytes()[:24]
+    size = [int.from_bytes(header[i : i + 4], "big") for i in (16, 20)]
+    return header.startswith(b"\x89PNG") and 0 < min(size) and max(size) <= MAX_SCREENSHOT_PIXELS
 
 
 @dataclass
@@ -308,7 +321,8 @@ class Factory:
 
     def visual_review(self) -> list[str]:
         """Show the model the screenshots of the last browser check and ask what a visual audit would fault."""
-        shots = sorted(self.shots.glob("*.png"))[:MAX_SCREENSHOTS]
+        in_use = [path for path in sorted((self.qa / "shots").glob("*-*.png")) if usable_screenshot(path)]
+        shots = [*in_use[:MAX_IN_USE_SCREENSHOTS], *sorted(self.shots.glob("*.png"))][:MAX_SCREENSHOTS]
         if not (self.website and self.config.visual_review and shots):
             return []
         self.deadline.require(MIN_SECONDS["reviewer"] + self.config.finalize_reserve_seconds)

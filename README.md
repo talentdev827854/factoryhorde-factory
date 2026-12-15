@@ -232,7 +232,7 @@ The cost is an estimate from the token counts the proxy reports and Anthropic's 
 
 Verified here:
 
-- 40 tests pass on Python 3.11 under WSL Ubuntu 24.04. The 6 that need Chromium are skipped there and run
+- 41 tests pass on Python 3.11 under WSL Ubuntu 24.04. The 6 that need Chromium are skipped there and run
   in CI.
 - The image of commit `59cc900` runs in Docker 29.6 with the executor's flags (read-only root, 2 GB, 1 CPU,
   512 processes, no capabilities, an internal network whose only other member is a stand-in proxy). Its
@@ -268,18 +268,29 @@ Verified here:
   ($6.25 for all six): test engineer 35%, developer 31%, reviewer 15%, debugger 11%. The reviewer found
   4 real defects across the four non-website tasks; the judges then listed only defects outside the
   requirements (robustness and security details), which a stricter real judge may still count.
+- Two live runs of the published image (commit `0324776`) with Claude Opus 5.5 through OpenRouter and the
+  executor's flags, one run per task:
+
+  | Task | Graded | Time | Model calls | Tokens | Billed |
+  |---|---|---|---|---|---|
+  | todo | 7/7, acceptance checks | 2 min 58 s | 12 | 93,560 | $0.54 |
+  | budget-app | 8.5/9, our own strict browser test | 10 min 43 s | 24 | 436,723 | $1.38 |
+
+  The factory approved both with no defect found, so it missed two in budget-app: a Cancel button that was
+  always visible (`display` overriding `hidden`), and a CSV import that dropped one of two identical
+  entries. The browser check now reports the first, and the prompts now ask for full round trips with
+  identical records. The visual reviewer had only seen the empty page; it now also gets pictures of the
+  site in use. These changes have not had a live run yet.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
   reviewer, so those two stages carry the repair loop.
 
 Not verified, and to do before committing the image on chain:
 
-- **No run through the production model and proxy.** The bridge runs prove the workflow and prompts
-  produce passing projects; they do not measure Opus 5.5 through OpenRouter, real token counts or time.
-- **The visual review has not run for real.** The image takes the screenshots and sends them, but no model
-  has reviewed them inside a factory run.
+- **Few live runs.** Two tasks, one run each, say little about how results vary between runs or task types.
+- **The repair loop with a live model.** Neither live run found a defect, so the debugger and the second
+  review have not run through the production model.
 - **The upstream runner.** The image has run with the executor's flags, not through FactoryHorde's runner.
-- **Model IDs through the proxy.** OpenRouter lists `anthropic/claude-opus-5.5` and
-  `anthropic/claude-sonnet-5.5`. Whether its Anthropic-compatible endpoint also takes the Anthropic
-  spellings is untested, so both are in the fallback list and an unknown one is skipped.
+- **Fallback models.** OpenRouter accepts the Anthropic spelling `claude-opus-5-5`; the fallback models in
+  the list have never been needed, so they are untested.
 - **Never judged.** The project has not been through FactoryHorde's judge.
