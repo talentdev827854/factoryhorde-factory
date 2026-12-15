@@ -188,14 +188,20 @@ def test_visual_review_findings_reach_the_debugger(factory_env, monkeypatch):
     ]
 
 
-def test_requirement_the_reviewer_finds_unmet_is_repaired(factory_env):
+def test_requirement_the_reviewer_finds_unmet_is_repaired_and_checked_again(factory_env):
     task = write_input(factory_env.input, "todo")
     review = json.dumps({"verdicts": [{"id": "R5", "verdict": "partial", "evidence": "done prints but does not save"}], "defects": []})
-    model = ScriptedModel(scripts("todo", task, "working", [["Fixed."]], review))
+    plan = scripts("todo", task, "working", [["Fixed."]], review)
+    plan["reviewer"].append([[("list_files", {})], APPROVE])
+    model = ScriptedModel(plan)
 
     main(client=model)
 
     repairs = [r["messages"][0]["content"] for r in model.requests if "debugging engineer" in r["system"]]
+    reviews = list(dict.fromkeys(r["messages"][0]["content"] for r in model.requests if "code reviewer" in r["system"]))
+    finding = "Requirement R5 is partial: done prints but does not save"
     assert [text.split("# Defects to fix")[1].strip() for text in repairs] == [
-        "The independent review found:\n- Requirement R5 is partial: done prints but does not save\n\nFix them now."
+        f"The independent review found:\n- {finding}\n\nFix them now."
     ]
+    assert [f"- {finding}" in text for text in reviews] == [False, True]
+    assert (report(factory_env)["reviews"], report(factory_env)["review"]["approve"]) == (2, True)

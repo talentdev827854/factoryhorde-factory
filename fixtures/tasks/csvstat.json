@@ -1,0 +1,15 @@
+{
+  "specification": "Write a Node.js command-line tool named csvstat with no npm dependencies. The project has a package.json with a `bin` entry `csvstat` pointing to `bin/csvstat.js`, and it runs as `node bin/csvstat.js FILE [--column NAME] [--json]`. When FILE is `-` it reads standard input.\n\nThe input is CSV with a header row. Fields may be quoted with double quotes; a quoted field may contain commas, line breaks and doubled quotes (`\"\"` means one quote). Lines end with LF or CRLF. A trailing newline is optional.\n\nFor every column (or only the one named with --column) the tool reports: `count` (non-empty values), `empty` (empty values), and when every non-empty value is a number also `min`, `max`, `mean` and `sum`. A column with at least one non-numeric value is a text column and reports `distinct` (number of different non-empty values) instead.\n\nDefault output is one line per column in header order: `name: count=3 empty=0 min=1 max=5 mean=3 sum=9` for numeric columns and `name: count=3 empty=1 distinct=2` for text columns. Numbers are printed with at most 4 decimal places and no trailing zeros. With --json the output is one JSON object mapping each column name to an object with those fields as numbers.\n\nErrors go to standard error with exit code 1 and no stack trace: a file that does not exist, an unknown --column, a row with a different number of fields than the header (name the 1-based line number), and an unterminated quoted field. With no arguments or with --help it prints a usage text; --help exits 0, no arguments exits 1. Empty input (no header) is an error.",
+  "requirements": [
+    "package.json has no dependencies and a bin entry csvstat pointing to bin/csvstat.js; `node bin/csvstat.js FILE` runs the tool.",
+    "Numeric columns report count, empty, min, max, mean and sum in the format `name: count=3 empty=0 min=1 max=5 mean=3 sum=9`.",
+    "Text columns report count, empty and distinct in the format `name: count=3 empty=1 distinct=2`.",
+    "Quoted fields with commas, line breaks and doubled quotes are parsed correctly, with LF and CRLF line endings.",
+    "Numbers are printed with at most 4 decimal places and no trailing zeros.",
+    "--column NAME limits the output to that column, and an unknown column is an error.",
+    "--json prints one JSON object mapping each column name to its fields as numbers.",
+    "FILE `-` reads standard input.",
+    "A missing file, a row with the wrong number of fields (naming its line number), an unterminated quote and empty input each print an error to standard error with exit code 1 and no stack trace.",
+    "--help prints usage and exits 0; no arguments prints usage and exits 1."
+  ]
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="A bowl of spaghetti with cherry tomatoes and basil">
+  <rect width="400" height="300" fill="#eef0dc"/>
+  <circle cx="350" cy="250" r="90" fill="#dfe4c2"/>
+  <ellipse cx="200" cy="250" rx="130" ry="16" fill="#d8d9bd"/>
+  <path d="M50 140h300c0 70-60 112-150 112S50 210 50 140z" fill="#ffffff"/>
+  <path d="M50 140h300" stroke="#c7cba6" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="200" cy="140" rx="138" ry="36" fill="#f4d58a"/>
+  <path d="M90 140c20-24 40 20 60-4s40 22 60-2 40 22 60-2 30 12 40 8" stroke="#e2b85c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M100 128c26-18 36 18 62 0s36 18 62 0 36 18 62 0" stroke="#e8c46b" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M110 154c20-12 40 12 60 0s40 12 60 0 40 12 60 0" stroke="#e2b85c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="150" cy="124" r="15" fill="#d6361f"/>
+  <circle cx="232" cy="118" r="14" fill="#d6361f"/>
+  <circle cx="196" cy="150" r="15" fill="#d6361f"/>
+  <circle cx="270" cy="146" r="13" fill="#d6361f"/>
+  <circle cx="146" cy="120" r="4" fill="#f28b74"/>
+  <circle cx="228" cy="114" r="4" fill="#f28b74"/>
+  <path d="M206 104c10-16 30-14 34-6-10 10-26 12-34 6z" fill="#3f7a35"/>
+  <path d="M206 104c-10-16-30-14-34-6 10 10 26 12 34 6z" fill="#4f8f42"/>
+  <path d="M124 104l-24-50M134 100l-14-52" stroke="#b08a5a" stroke-width="6" stroke-linecap="round"/>
+</svg>

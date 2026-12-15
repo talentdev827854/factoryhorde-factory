@@ -177,3 +177,42 @@ def test_text_the_specification_quotes_but_the_project_lacks_is_a_warning(tmp_pa
     report = verify(root, tmp_path / "home", tmp_path / "scratch", browser=False, specification=specification)
 
     assert [warning.split("`")[1] for warning in report.warnings] == ["To miles"]
+
+
+def test_edit_file_replaces_exactly_one_occurrence(tmp_path):
+    root = write_project(tmp_path / "project", {"main.py": "a = 1\nb = 1\n"})
+    box = Toolbox(root=root, home=tmp_path / "home", command_timeout=30)
+
+    results = [
+        box.call("edit_file", {"path": "main.py", "old_text": "a = 1", "new_text": "a = 2"}),
+        box.call("edit_file", {"path": "main.py", "old_text": "= ", "new_text": "=="}),
+    ]
+
+    assert (results, (root / "main.py").read_text(encoding="utf-8")) == (
+        [
+            ("edited main.py", False),
+            ("ValueError: old_text occurs 2 times in the file; it must occur exactly once", True),
+        ],
+        "a = 2\nb = 1\n",
+    )
+
+
+def test_code_spans_and_commands_are_not_mistaken_for_required_text(tmp_path):
+    root = write_project(tmp_path / "project", {"tool.py": "def evaluate(text): ...\n"})
+    specification = (
+        "Run it as `python tool.py FILE --json`. `evaluate` and `parse` are exported, with the usual "
+        'precedence where `^` binds tighter. An empty value `""` is allowed.'
+    )
+
+    report = verify(root, tmp_path / "home", tmp_path / "scratch", browser=False, specification=specification)
+
+    assert [warning.split("`")[1] for warning in report.warnings] == ["parse"]
+
+
+def test_published_scripts_with_a_shebang_stay_executable(tmp_path):
+    project = write_project(tmp_path / "project", {"bin/tool.js": "#!/usr/bin/env node\n", "lib.js": "export {}\n"})
+
+    publish(project, tmp_path / "output")
+
+    modes = {name: (tmp_path / "output" / name).stat().st_mode & 0o777 for name in ("bin/tool.js", "lib.js")}
+    assert modes == {"bin/tool.js": 0o755, "lib.js": 0o644}

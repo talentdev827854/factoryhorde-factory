@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spending Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <svg class="hero-image" width="120" height="120" viewBox="0 0 120 120" role="img" aria-labelledby="hero-image-title">
+        <title id="hero-image-title">A wallet with a receipt and a euro coin</title>
+        <circle cx="60" cy="60" r="58" fill="#e0e8ff"/>
+        <path d="M34 16h44v58l-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4z" fill="#ffffff" stroke="#1a1f2e" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M42 28h28M42 37h20M42 46h24" stroke="#475066" stroke-width="3" stroke-linecap="round"/>
+        <rect x="16" y="50" width="84" height="54" rx="10" fill="#1d4ed8"/>
+        <path d="M16 62h84" stroke="#1e3a8a" stroke-width="3"/>
+        <rect x="70" y="68" width="36" height="22" rx="6" fill="#1e3a8a"/>
+        <circle cx="82" cy="79" r="4.5" fill="#fbbf24"/>
+        <circle cx="96" cy="32" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="2.5"/>
+        <path d="M101.5 25.5a8 8 0 1 0 0 13" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M87 30h10M87 34.5h10" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="hero-text">
+        <h1>Spending Tracker</h1>
+        <p class="hero-subtitle">Write down what you spend and see where your euros go, month by month. Your entries stay saved in this browser.</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="column">
+        <section class="card card-form" id="form-card" aria-labelledby="form-title">
+          <h2 id="form-title">Add entry</h2>
+          <form id="entry-form" novalidate>
+            <div class="form-grid">
+              <div class="field field-wide">
+                <label for="description">Description</label>
+                <input id="description" name="description" type="text" autocomplete="off" placeholder="e.g. Groceries" aria-describedby="description-error">
+                <p class="field-error" id="description-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="amount">Amount (€)</label>
+                <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 12.50" aria-describedby="amount-error">
+                <p class="field-error" id="amount-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="category">Category</label>
+                <select id="category" name="category" aria-describedby="category-error">
+                  <option value="food">food</option>
+                  <option value="transport">transport</option>
+                  <option value="fun">fun</option>
+                  <option value="other">other</option>
+                </select>
+                <p class="field-error" id="category-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="date">Date</label>
+                <input id="date" name="date" type="date" aria-describedby="date-error">
+                <p class="field-error" id="date-error" hidden></p>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="button" id="submit-button">Add entry</button>
+              <button type="button" class="button button-secondary" id="cancel-edit" hidden>Cancel edit</button>
+            </div>
+            <p class="message" id="form-status" role="status" hidden></p>
+          </form>
+        </section>
+
+        <section class="card card-backup" aria-labelledby="backup-title">
+          <h2 id="backup-title">Backup</h2>
+          <p class="muted">Download all entries as a CSV file, or load a CSV file that was exported from this page.</p>
+          <div class="backup-actions">
+            <button type="button" class="button" id="export-csv">Export CSV</button>
+            <input type="file" id="import-csv" class="file-input" accept=".csv,text/csv,text/plain">
+            <label for="import-csv" class="button button-secondary">Import CSV</label>
+          </div>
+          <p class="message" id="backup-message" role="status" hidden></p>
+        </section>
+      </div>
+
+      <div class="column">
+        <section class="card card-month" aria-labelledby="month-label">
+          <div class="month-nav">
+            <button type="button" class="button button-secondary" id="prev-month"><span aria-hidden="true">‹</span> Previous month</button>
+            <h2 id="month-label" class="month-label" aria-live="polite"></h2>
+            <button type="button" class="button button-secondary" id="next-month">Next month <span aria-hidden="true">›</span></button>
+          </div>
+          <div class="total-box">
+            <span class="total-label">Total spent</span>
+            <strong class="total-value" id="month-total">€0.00</strong>
+            <span class="muted" id="month-count"></span>
+          </div>
+          <h3 class="chart-title" id="chart-title">By category</h3>
+          <ul class="category-chart" id="category-chart" aria-labelledby="chart-title"></ul>
+          <p class="muted" id="chart-empty" hidden>No spending this month.</p>
+        </section>
+
+        <section class="card card-entries" aria-labelledby="entries-title">
+          <h2 id="entries-title" tabindex="-1">Entries</h2>
+          <p class="message" id="list-status" role="status" hidden></p>
+          <table class="entries-table" id="entries">
+            <caption class="visually-hidden" id="entries-caption"></caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Description</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="num">Amount</th>
+                <th scope="col" class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="entries-body"></tbody>
+          </table>
+          <p class="empty" id="entries-empty" hidden>No entries for this month.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

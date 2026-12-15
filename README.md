@@ -95,6 +95,7 @@ baked into the image; change them with `ENV` lines in the `Dockerfile`.
 | `FACTORY_STREAM` | `1` | Stream model replies |
 | `FACTORY_PROMPT_CACHE` | `1` | Send `cache_control` so repeated conversation prefixes are billed as cache reads |
 | `FACTORY_BROWSER_CHECKS` | `1` | Chromium checks of websites |
+| `FACTORY_REVIEW_ROUNDS` | `2` | Review, fix, then review the fixes again; at most this many fix rounds after review, and only while time allows |
 | `FACTORY_VISUAL_REVIEW` | `1` | Show the model screenshots of a website at 1280, 768 and 390px and repair what it faults |
 | `FACTORY_PRICES` | | JSON `{"model": [input, output, cache_read]}` in USD per million tokens, for the cost estimate |
 

@@ -1,0 +1,16 @@
+{
+  "specification": "Create an installable Python package named `intervals` with a src layout (`src/intervals/`), a `pyproject.toml` and no third-party runtime dependencies. It also installs a console script `intervals`, and `python -m intervals` does the same.\n\nLibrary. `Interval(start, end)` is an immutable, hashable value with integer `start` and `end`, closed on both ends; `start > end` raises ValueError and non-integers (including bool) raise TypeError. `len(interval)` is the number of integers it contains. `x in interval` tests membership. `Interval.parse(\"3-7\")` and `Interval.parse(\"5\")` build intervals from text, negative numbers are written like `-3--1`, and invalid text raises ValueError. `str(interval)` gives the same text form, with a single number when start equals end.\n\nFunctions, each accepting any iterable of intervals and returning a new sorted list without changing the input:\n- `merge(intervals)` joins overlapping and adjacent intervals (1-3 and 4-6 become 1-6).\n- `intersect(a, b)` returns the merged intervals covered by both.\n- `subtract(a, b)` returns the merged parts of a not covered by b.\n- `total(intervals)` returns how many distinct integers are covered.\n\nCommand line: `intervals merge 1-3 4-6 10` prints `1-6 10`; `intervals intersect 1-10 -- 3-4 8-20` prints `3-4 8-10`; `intervals subtract 1-10 -- 3-4` prints `1-2 5-10`; `intervals total 1-3 2-5` prints `5`. An empty result prints an empty line. Invalid input prints a message to standard error and exits with code 2.\n\nInclude tests under `tests/` that run with `python -m unittest` from the project root without installing anything, and a README.md with usage examples for the library and the command line.",
+  "requirements": [
+    "The project is a src-layout package named intervals with a pyproject.toml, no third-party runtime dependencies, a console script `intervals`, and `python -m intervals` works.",
+    "Interval is immutable and hashable, validates its arguments (ValueError when start > end, TypeError for non-integers including bool), and supports len() and `in`.",
+    "Interval.parse and str() convert to and from text such as `3-7`, `5` and `-3--1`; invalid text raises ValueError.",
+    "merge joins overlapping and adjacent intervals and returns a new sorted list without changing its input.",
+    "intersect returns the merged intervals covered by both arguments.",
+    "subtract returns the merged parts of the first argument not covered by the second.",
+    "total returns the number of distinct integers covered.",
+    "The command line implements merge, intersect, subtract and total with the documented output, using `--` to separate the two lists.",
+    "Invalid command-line input prints a message to standard error and exits with code 2; an empty result prints an empty line.",
+    "tests/ runs and passes with `python -m unittest` from the project root without installing anything.",
+    "README.md has usage examples for the library and the command line."
+  ]
+}

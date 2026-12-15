@@ -34,7 +34,8 @@ ASSET_ATTRIBUTES = {
     "a": ("href",),
 }
 JS_SUFFIXES = (".js", ".mjs", ".cjs")
-QUOTED = re.compile(r'"([^"\n]{3,60})"|`([^`\n]{2,60})`|“([^”\n]{3,60})”')
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+QUOTED = re.compile(r'"([^"\n]{3,60})"|“([^”\n]{3,60})”')
 MAX_QUOTED_WARNINGS = 10
 
 
@@ -235,9 +236,18 @@ def _check_site(root: Path, files: list[Path], home: Path, scratch: Path, report
 
 def _check_quoted_texts(root: Path, files: list[Path], specification: str, report: Report) -> None:
     """Texts the specification puts in quotes or backticks are usually exact names, labels or messages."""
-    quoted = {next(group for group in match.groups() if group) for match in QUOTED.finditer(specification)}
-    # A quote with a number in it is mostly an example of computed output, which no file contains.
-    quoted = {text for text in quoted if not any(character.isdigit() for character in text)}
+    # Code spans first, so a quote inside one is not paired with a quote outside it. A span with a space
+    # is usually a command line or an example, which no file contains.
+    spans = CODE_SPAN.findall(specification)
+    prose = CODE_SPAN.sub(" ", specification)
+    quoted = {span for span in spans if " " not in span and 2 <= len(span) <= 60}
+    quoted |= {next(group for group in match.groups() if group) for match in QUOTED.finditer(prose)}
+    # A quote with a number in it is mostly an example of computed output.
+    quoted = {
+        text
+        for text in quoted
+        if any(character.isalpha() for character in text) and not any(character.isdigit() for character in text)
+    }
     if not quoted:
         return
     corpus = "\n".join(

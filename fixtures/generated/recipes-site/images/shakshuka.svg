@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="A pan of shakshuka with eggs in tomato sauce">
+  <rect width="400" height="300" fill="#f3e0d2"/>
+  <circle cx="60" cy="250" r="80" fill="#eccbb3"/>
+  <rect x="300" y="140" width="96" height="22" rx="11" fill="#3b2b22" transform="rotate(-12 300 150)"/>
+  <circle cx="190" cy="152" r="118" fill="#3b2b22"/>
+  <circle cx="190" cy="152" r="104" fill="#b8321c"/>
+  <circle cx="150" cy="120" r="10" fill="#d04a2a"/>
+  <circle cx="240" cy="200" r="12" fill="#d04a2a"/>
+  <circle cx="230" cy="96" r="8" fill="#d04a2a"/>
+  <circle cx="122" cy="196" r="9" fill="#d04a2a"/>
+  <path d="M150 112c-26 0-40 18-34 34s34 22 52 10 10-44-18-44z" fill="#fffaf2"/>
+  <circle cx="148" cy="134" r="13" fill="#f2a516"/>
+  <path d="M236 116c-24-4-40 12-36 30s30 24 48 14 12-40-12-44z" fill="#fffaf2"/>
+  <circle cx="230" cy="138" r="13" fill="#f2a516"/>
+  <path d="M188 172c-24-2-38 16-32 32s32 20 48 8 8-38-16-40z" fill="#fffaf2"/>
+  <circle cx="184" cy="192" r="13" fill="#f2a516"/>
+  <path d="M110 160l8-6M262 182l6 8M200 80l8 4M126 96l4 8M250 216l8-2" stroke="#3f7a35" stroke-width="6" stroke-linecap="round"/>
+</svg>

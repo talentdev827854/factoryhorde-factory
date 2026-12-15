@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe – Hearth &amp; Spoon</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+          <circle cx="16" cy="16" r="15" fill="#b4441f"/>
+          <path d="M9 15h14a7 7 0 0 1-14 0z" fill="#fbf6ef"/>
+          <path d="M13 8c-1.5 2 1.5 3 0 5M19 8c-1.5 2 1.5 3 0 5" stroke="#fbf6ef" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        </svg>
+        Hearth &amp; Spoon
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Recipes</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <article id="recipe-view" class="recipe" hidden>
+      <a class="back-link" href="index.html">&larr; All recipes</a>
+      <div class="recipe-hero">
+        <img id="recipe-image" class="recipe-image" alt="" width="400" height="300">
+        <div class="recipe-intro">
+          <h1 id="recipe-name"></h1>
+          <p id="recipe-description" class="lead"></p>
+          <dl class="facts">
+            <div>
+              <dt>Category</dt>
+              <dd id="recipe-category"></dd>
+            </div>
+            <div>
+              <dt>Time</dt>
+              <dd id="recipe-minutes"></dd>
+            </div>
+          </dl>
+          <button id="fav-btn" type="button" class="button">Save to favourites</button>
+        </div>
+      </div>
+
+      <div class="recipe-body">
+        <section class="panel ingredients" aria-labelledby="ingredients-heading">
+          <h2 id="ingredients-heading">Ingredients</h2>
+          <div class="servings" role="group" aria-labelledby="servings-label">
+            <span id="servings-label" class="servings-label">Servings</span>
+            <button id="servings-decrease" type="button" class="stepper" title="Decrease servings">-</button>
+            <output id="servings-value" class="servings-value" aria-live="polite"></output>
+            <button id="servings-increase" type="button" class="stepper" title="Increase servings">+</button>
+          </div>
+          <ul id="ingredient-list" class="ingredient-list"></ul>
+        </section>
+
+        <section class="panel method" aria-labelledby="steps-heading">
+          <h2 id="steps-heading">Steps</h2>
+          <ol id="step-list" class="step-list"></ol>
+        </section>
+      </div>
+    </article>
+
+    <section id="not-found" class="not-found" hidden>
+      <h1>Recipe not found</h1>
+      <p class="lead">We couldn't find that recipe. It may have moved, or the link may be incomplete.</p>
+      <a class="button" href="index.html">Back to the recipe list</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Hearth &amp; Spoon · Home cooking, shared with care.</p>
+    </div>
+  </footer>
+
+  <script src="data/recipes.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/recipe.js"></script>
+</body>
+</html>

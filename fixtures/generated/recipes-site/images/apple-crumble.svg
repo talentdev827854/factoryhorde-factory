@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="A dish of apple crumble next to a red apple">
+  <rect width="400" height="300" fill="#f4ead6"/>
+  <circle cx="60" cy="60" r="90" fill="#eadcbf"/>
+  <ellipse cx="190" cy="250" rx="150" ry="18" fill="#e2d2b2"/>
+  <rect x="50" y="140" width="280" height="100" rx="24" fill="#f8f4ec"/>
+  <rect x="38" y="150" width="24" height="40" rx="10" fill="#f8f4ec"/>
+  <rect x="318" y="150" width="24" height="40" rx="10" fill="#f8f4ec"/>
+  <rect x="50" y="140" width="280" height="24" rx="12" fill="#e0d6c4"/>
+  <path d="M64 150c10-30 240-30 252 0" fill="#d9a35b"/>
+  <circle cx="90" cy="140" r="10" fill="#c98d44"/>
+  <circle cx="120" cy="132" r="12" fill="#e2b06a"/>
+  <circle cx="152" cy="128" r="11" fill="#c98d44"/>
+  <circle cx="186" cy="126" r="13" fill="#e2b06a"/>
+  <circle cx="222" cy="128" r="11" fill="#c98d44"/>
+  <circle cx="254" cy="132" r="12" fill="#e2b06a"/>
+  <circle cx="288" cy="140" r="10" fill="#c98d44"/>
+  <circle cx="136" cy="140" r="4" fill="#f6dca6"/>
+  <circle cx="206" cy="138" r="4" fill="#f6dca6"/>
+  <circle cx="270" cy="142" r="4" fill="#f6dca6"/>
+  <path d="M330 92c-16-16-46-6-46 22s20 46 34 40c4-2 8-2 12 0 14 6 34-12 34-40s-30-38-46-22z" fill="#c8281e"/>
+  <path d="M322 96c0-14 4-24 12-30" stroke="#6b4a2f" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M332 74c10-10 26-8 30 0-10 8-22 8-30 0z" fill="#4f8f42"/>
+  <ellipse cx="304" cy="112" rx="6" ry="10" fill="#e8665a"/>
+</svg>

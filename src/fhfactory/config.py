@@ -87,6 +87,7 @@ class Config:
     prompt_cache: bool
     browser_checks: bool
     visual_review: bool
+    review_rounds: int
     prices: dict[str, tuple[float, float, float]]
 
     @classmethod
@@ -121,5 +122,6 @@ class Config:
             prompt_cache=env.get("FACTORY_PROMPT_CACHE", "1") == "1",
             browser_checks=env.get("FACTORY_BROWSER_CHECKS", "1") == "1",
             visual_review=env.get("FACTORY_VISUAL_REVIEW", "1") == "1",
+            review_rounds=int(env.get("FACTORY_REVIEW_ROUNDS", "2")),
             prices=prices,
         )

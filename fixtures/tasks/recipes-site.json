@@ -1,0 +1,17 @@
+{
+  "specification": "Build a static website for a small recipe collection called \"Hearth & Spoon\". It must work offline when served with a simple static file server, with no build step and no external resources.\n\nPages: `index.html` (the recipe list), `recipe.html` (one recipe, chosen with `?id=`), and `about.html`. All pages share a header with the site name linking to the list and a navigation with \"Recipes\" and \"About\", and a footer.\n\nThe data for at least six recipes lives in `data/recipes.js`. Each recipe has an id, a name, a category (one of Breakfast, Main, Dessert), minutes, servings, a list of ingredients with a quantity and a unit, and numbered steps. Each recipe has its own illustration bundled with the site.\n\nThe list page shows a card per recipe with its illustration, name, category and minutes. It has a search field labelled \"Search recipes\" that filters by name as the user types, case-insensitively, and a group of category filters \"All\", \"Breakfast\", \"Main\", \"Dessert\" where exactly one is active. Both filters apply together. When nothing matches it shows \"No recipes found\". A counter shows how many recipes are visible, like \"4 recipes\" or \"1 recipe\".\n\nThe recipe page shows the name, category, minutes, illustration, ingredients and steps. A \"Servings\" control with \"-\" and \"+\" buttons changes the servings between 1 and 12, and every ingredient quantity is rescaled and shown with at most 2 decimal places and no trailing zeros. A \"Save to favourites\" button toggles to \"Remove from favourites\"; favourites are kept in localStorage, survive a reload, and favourite recipes show a \"★\" on their card on the list page. An unknown or missing id shows \"Recipe not found\" with a link back to the list.\n\nThe site must be usable with the keyboard, readable at phone, tablet and desktop widths without horizontal scrolling, and look finished.",
+  "requirements": [
+    "index.html, recipe.html and about.html exist, share a header with the site name and \"Recipes\" and \"About\" navigation plus a footer, and load no external resources.",
+    "At least six recipes are defined in data/recipes.js with the listed fields, and each has its own bundled illustration.",
+    "The list page shows a card per recipe with illustration, name, category and minutes, each linking to recipe.html?id=...",
+    "The field labelled \"Search recipes\" filters cards by name as the user types, case-insensitively.",
+    "The category filters All, Breakfast, Main and Dessert have exactly one active at a time and combine with the search.",
+    "A counter shows the number of visible recipes with correct singular and plural, and \"No recipes found\" appears when nothing matches.",
+    "The recipe page shows name, category, minutes, illustration, ingredients and numbered steps for the id in the URL.",
+    "The Servings control changes servings between 1 and 12 and rescales every ingredient quantity, shown with at most 2 decimal places and no trailing zeros.",
+    "\"Save to favourites\" toggles to \"Remove from favourites\", persists across reloads in localStorage, and favourites show a ★ on their list card.",
+    "An unknown or missing id shows \"Recipe not found\" with a link back to the list.",
+    "All controls are reachable and usable with the keyboard, and pages have no horizontal scrolling at 390, 768 and 1280 pixels wide."
+  ],
+  "checks": ["visual-v1"]
+}

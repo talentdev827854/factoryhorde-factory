@@ -1,0 +1,14 @@
+{
+  "specification": "Write a Node.js library named `tinyexpr-safe` (ES modules, no dependencies, Node.js 20 or newer) that evaluates arithmetic expressions without using eval or the Function constructor. `package.json` sets `\"type\": \"module\"`, exports `./src/index.js`, and has a `test` script that runs the bundled tests with Node's built-in test runner (`node --test`).\n\nExports:\n- `evaluate(text, variables = {})` returns a number.\n- `parse(text)` returns an abstract syntax tree made of plain objects with a `type` field.\n- `ExpressionError`, a subclass of Error with a numeric `position` (0-based index into the text where the problem is).\n\nThe language: decimal numbers (`3`, `2.5`, `.5`, `1e3`), the binary operators `+ - * / % ^` with the usual precedence where `^` is right-associative and binds tighter than unary minus (`-2^2` is `-4`), unary plus and minus, parentheses, variables (letters, digits and underscore, not starting with a digit), the constants `pi` and `e`, and the functions `sqrt abs min max round floor ceil` where `min` and `max` take one or more arguments and the others exactly one. Whitespace is ignored.\n\nErrors, all thrown as ExpressionError with the position: unexpected characters, unbalanced parentheses, a missing operand, an unknown variable or function, a wrong number of function arguments, division or modulo by zero, and empty input. A variable whose value is not a finite number is an error. Variables may shadow the constants but not the functions. Prototype properties such as `constructor` or `__proto__` must never be readable as variables.",
+  "requirements": [
+    "package.json sets type module, exports ./src/index.js, has no dependencies, and `npm test` runs passing tests with node --test.",
+    "evaluate handles decimal numbers including `.5` and `1e3`, whitespace, parentheses and the operators + - * / % with the usual precedence.",
+    "`^` is right-associative and binds tighter than unary minus, so `2^3^2` is 512 and `-2^2` is -4.",
+    "Variables are read from the second argument, and the constants pi and e are available and can be shadowed by variables.",
+    "The functions sqrt, abs, round, floor and ceil take exactly one argument and min and max take one or more.",
+    "parse returns a tree of plain objects with a type field.",
+    "Syntax errors (unexpected character, unbalanced parentheses, missing operand, empty input) throw ExpressionError with the 0-based position of the problem.",
+    "An unknown variable or function, a wrong argument count, a non-finite variable value and division or modulo by zero throw ExpressionError.",
+    "The implementation does not use eval or the Function constructor, and names such as constructor, __proto__ and toString are not readable as variables."
+  ]
+}

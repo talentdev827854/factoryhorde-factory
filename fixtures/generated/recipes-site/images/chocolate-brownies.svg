@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="A stack of chocolate brownies">
+  <rect width="400" height="300" fill="#f1e4dc"/>
+  <circle cx="330" cy="70" r="90" fill="#ead5c8"/>
+  <ellipse cx="200" cy="250" rx="150" ry="22" fill="#ffffff"/>
+  <path d="M90 190l70-24 110 20-70 26z" fill="#6b3a22"/>
+  <path d="M90 190v38l110 22v-38z" fill="#4a2414"/>
+  <path d="M200 212v38l70-26v-38z" fill="#3a1b0e"/>
+  <path d="M120 150l60-20 100 18-60 22z" fill="#7a4428"/>
+  <path d="M120 150v38l100 20v-38z" fill="#55291a"/>
+  <path d="M220 170v38l60-22v-38z" fill="#40200f"/>
+  <path d="M140 156l30-8 40 6M200 144l30 4 22 10M156 164l40 6" stroke="#9a5f3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="150" cy="196" r="5" fill="#2a1208"/>
+  <circle cx="176" cy="212" r="4" fill="#2a1208"/>
+  <circle cx="160" cy="176" r="4" fill="#2a1208"/>
+  <circle cx="196" cy="186" r="5" fill="#2a1208"/>
+  <circle cx="300" cy="230" r="10" fill="#6b3a22"/>
+  <circle cx="318" cy="240" r="6" fill="#6b3a22"/>
+</svg>

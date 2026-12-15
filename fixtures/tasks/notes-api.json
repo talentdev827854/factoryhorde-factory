@@ -1,0 +1,15 @@
+{
+  "specification": "Build a small HTTP notes service in Python using only the standard library. It starts with `python server.py --port PORT --data FILE` and listens on 127.0.0.1. Notes are stored in the JSON file given with --data and survive a restart; the file is created when missing.\n\nA note has an integer `id` (assigned by the server, starting at 1, never reused), a `title` (string, 1 to 100 characters after trimming) and a `body` (string, may be empty, at most 10000 characters).\n\nEndpoints, all with JSON request and response bodies:\n- `GET /notes` returns 200 and a JSON array of all notes ordered by id. With `?q=TEXT` it returns only notes whose title or body contains TEXT, case-insensitively.\n- `POST /notes` with `{\"title\": ..., \"body\": ...}` creates a note and returns 201 with the note. `body` is optional and defaults to an empty string.\n- `GET /notes/ID` returns 200 with the note.\n- `PUT /notes/ID` replaces title and body and returns 200 with the note.\n- `DELETE /notes/ID` returns 204 with no body.\n\nErrors return a JSON object `{\"error\": \"message\"}`: 400 for a body that is not valid JSON, is not an object, or has an invalid title or body; 404 for an unknown note or path; 405 for an unsupported method on a known path.\n\nAlso write README.md that explains how to start the service and shows one example request per endpoint.",
+  "requirements": [
+    "The service starts with `python server.py --port PORT --data FILE`, listens on 127.0.0.1 and uses only the Python standard library.",
+    "POST /notes creates a note with a server-assigned integer id and returns 201 with the note; body defaults to an empty string.",
+    "GET /notes returns all notes ordered by id, and GET /notes/ID returns one note.",
+    "GET /notes?q=TEXT returns only notes whose title or body contains TEXT, case-insensitively.",
+    "PUT /notes/ID replaces title and body and returns 200 with the updated note.",
+    "DELETE /notes/ID returns 204 with no body, the note is gone afterwards and its id is never reused.",
+    "Notes survive a restart of the service with the same --data file.",
+    "Invalid JSON, a non-object body, and a missing, empty, whitespace-only or too long title return 400 with {\"error\": message}.",
+    "An unknown note or path returns 404 and an unsupported method on a known path returns 405, each with {\"error\": message}.",
+    "README.md explains how to start the service and shows one example request per endpoint."
+  ]
+}

@@ -22,6 +22,17 @@ SCHEMAS = {
             "required": ["path", "content"],
         },
     },
+    "edit_file": {
+        "description": (
+            "Replace one exact piece of text in an existing file. old_text must occur exactly once; include "
+            "enough surrounding text to make it unique. Prefer this to rewriting a whole file for a small change."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}, "old_text": {"type": "string"}, "new_text": {"type": "string"}},
+            "required": ["path", "old_text", "new_text"],
+        },
+    },
     "read_file": {
         "description": "Read a text file, relative to the working directory.",
         "input_schema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
@@ -105,16 +116,19 @@ class Toolbox:
     home: Path
     command_timeout: int
     names: tuple[str, ...] = tuple(SCHEMAS)
+    # Folders outside the root that read_file may also read, such as the project for the test engineer.
+    readable: tuple[Path, ...] = ()
 
     @property
     def schemas(self) -> list[dict]:
         return [{"name": name, **SCHEMAS[name]} for name in self.names]
 
-    def _path(self, relative: object) -> Path:
+    def _path(self, relative: object, reading: bool = False) -> Path:
         if not isinstance(relative, str) or not relative.strip():
             raise ValueError("path must be a non-empty string")
         path = (self.root / relative).resolve()
-        if path != self.root.resolve() and self.root.resolve() not in path.parents:
+        allowed = [self.root.resolve(), *(folder.resolve() for folder in self.readable if reading)]
+        if not any(path == folder or folder in path.parents for folder in allowed):
             raise ValueError(f"{relative} is outside the working directory")
         return path
 
@@ -146,8 +160,20 @@ class Toolbox:
         path.write_text(content, encoding="utf-8", newline="\n")
         return f"wrote {path.relative_to(self.root.resolve()).as_posix()} ({len(content.encode())} bytes)"
 
-    def _read_file(self, arguments: dict) -> str:
+    def _edit_file(self, arguments: dict) -> str:
+        old, new = arguments.get("old_text"), arguments.get("new_text")
+        if not isinstance(old, str) or not isinstance(new, str) or not old:
+            raise ValueError("old_text must be a non-empty string and new_text a string")
         path = self._path(arguments.get("path"))
+        content = path.read_text(encoding="utf-8")
+        found = content.count(old)
+        if found != 1:
+            raise ValueError(f"old_text occurs {found} times in the file; it must occur exactly once")
+        path.write_text(content.replace(old, new), encoding="utf-8", newline="\n")
+        return f"edited {path.relative_to(self.root.resolve()).as_posix()}"
+
+    def _read_file(self, arguments: dict) -> str:
+        path = self._path(arguments.get("path"), reading=True)
         if path.stat().st_size > MAX_READ_BYTES:
             raise ValueError("file is too large to read whole; inspect it with run_command")
         return path.read_text(encoding="utf-8")

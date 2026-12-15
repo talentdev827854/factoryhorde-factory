@@ -78,6 +78,7 @@ class Factory:
         self.requirements: list[dict] = []
         self.brief = ""
         self.harness_output = ""
+        self.notes: list[str] = []
         self.website = False
         self.best_defects: int | None = None
         self.published: list[str] = []
@@ -85,8 +86,8 @@ class Factory:
 
     # -- helpers ---------------------------------------------------------------------------------
 
-    def _toolbox(self, root: Path, names: tuple[str, ...] | None = None) -> Toolbox:
-        box = Toolbox(root=root, home=self.home, command_timeout=self.config.command_timeout)
+    def _toolbox(self, root: Path, names: tuple[str, ...] | None = None, readable: tuple[Path, ...] = ()) -> Toolbox:
+        box = Toolbox(root=root, home=self.home, command_timeout=self.config.command_timeout, readable=readable)
         if names:
             box.names = names
         return box
@@ -180,7 +181,7 @@ class Factory:
             "tester",
             agents.TESTER,
             f"{self._context()}\n\nWrite and run run_checks.py now.",
-            self._toolbox(self.qa),
+            self._toolbox(self.qa, readable=(self.project,)),
         )
 
     def evaluate(self) -> Evaluation:
@@ -234,12 +235,14 @@ class Factory:
         self._agent(
             "debugger",
             agents.DEBUGGER,
-            f"{self._context()}\n\n# Defects to fix\n\n{findings}\n\nFix them now.",
+            f"{self._context()}\n\n# Files in the project\n\n"
+            + "\n".join(path.relative_to(self.project).as_posix() for path in project_files(self.project)[:200])
+            + f"\n\n# Defects to fix\n\n{findings}\n\nFix them now.",
             self._toolbox(self.project),
         )
 
-    def review_project(self) -> list[str]:
-        progress("Reviewing the result")
+    def review_project(self, earlier: list[str] | None = None) -> list[str]:
+        progress("Reviewing the fixes" if earlier else "Reviewing the result")
         shutil.rmtree(self.review, ignore_errors=True)
         shutil.copytree(self.project, self.review)
         started = time.monotonic()
@@ -249,17 +252,31 @@ class Factory:
             f"{self._context()}\n\nFiles in the project:\n"
             + "\n".join(path.relative_to(self.review).as_posix() for path in project_files(self.review)[:200])
             + (f"\n\nThe test engineer's checks last printed:\n{clip(self.harness_output, 3000)}" if self.harness_output else "")
+            + (
+                "\n\nAutomated notes, which may be false alarms; report one as a defect only if you confirm it:\n"
+                + "\n".join(f"- {note}" for note in self.notes)
+                if self.notes
+                else ""
+            )
+            + (
+                "\n\nAn earlier review found the defects below and an engineer has since tried to fix them. "
+                "Check first that each is fixed and that the fixes broke nothing else:\n"
+                + "\n".join(f"- {defect}" for defect in earlier)
+                if earlier
+                else ""
+            )
             + "\n\nReview the project in the working directory now.",
             self._toolbox(self.review, READ_ONLY_TOOLS),
         )
         verdict = agents.parse_json(result.text) or {}
         defects = [str(d) for d in verdict.get("defects") or [] if d]
-        # A requirement judged short of met is a defect even when the reviewer listed none for it.
-        defects += [
-            f"Requirement {v.get('id')} is {v['verdict']}: {v.get('evidence', '')}"
-            for v in verdict.get("verdicts") or []
-            if isinstance(v, dict) and str(v.get("verdict", "")).lower() in ("partial", "unmet")
-        ]
+        if not defects:
+            # A requirement judged short of met is a defect even when the reviewer listed none.
+            defects = [
+                f"Requirement {v.get('id')} is {v['verdict']}: {v.get('evidence', '')}"
+                for v in verdict.get("verdicts") or []
+                if isinstance(v, dict) and str(v.get("verdict", "")).lower() in ("partial", "unmet")
+            ]
         self.summary["review"] = {
             "approve": bool(verdict.get("approve")) and not defects,
             "verdicts": verdict.get("verdicts") or [],
@@ -267,6 +284,7 @@ class Factory:
             "parsed": bool(verdict),
             "seconds": round(time.monotonic() - started, 1),
         }
+        self.summary["reviews"] = self.summary.get("reviews", 0) + 1
         return defects
 
     def visual_review(self) -> list[str]:
@@ -302,27 +320,32 @@ class Factory:
             log("tester_skipped", reason=str(error))
         evaluation = self.evaluate()
         self.checkpoint(evaluation)
-        advised = False
         for round_number in range(1, self.config.repair_rounds + 1):
             warnings = len(evaluation.report.warnings)
             self.summary["rounds"].append({"round": round_number, "defects": evaluation.defects, "warnings": warnings})
             if not evaluation.defects:
-                # Warnings alone get one round: they are advice, and a second pass rarely adds anything.
-                if advised or not warnings:
-                    break
-                advised = True
-            self.repair(evaluation.text(), f"Fixing {evaluation.defects or warnings} problem(s), round {round_number}")
+                # Warnings alone start no repair: the reviewer sees them and decides which are real.
+                break
+            self.repair(evaluation.text(), f"Fixing {evaluation.defects} problem(s), round {round_number}")
             evaluation = self.evaluate()
             self.checkpoint(evaluation)
+        self.notes = evaluation.report.warnings
         defects = self.review_project()
         try:
             defects += self.visual_review()
         except (LLMUnavailable, Refused) as error:
             # A proxy that takes no images must not end the run.
             log("visual_review_skipped", reason=str(error)[:200])
-        if defects:
+        for review_round in range(1, self.config.review_rounds + 1):
+            if not defects:
+                break
             self.repair("The independent review found:\n" + "\n".join(f"- {d}" for d in defects), "Fixing review findings")
             self.checkpoint(self.evaluate())
+            # A fix is checked again only while another fix would still fit in the time left.
+            needed = MIN_SECONDS["reviewer"] + MIN_SECONDS["debugger"] + self.config.finalize_reserve_seconds
+            if review_round == self.config.review_rounds or self.deadline.remaining() < needed:
+                break
+            defects = self.review_project(defects)
         self.summary["remaining_defects"] = self.best_defects
 
     def run(self) -> int:

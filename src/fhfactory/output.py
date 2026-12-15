@@ -28,7 +28,10 @@ def publish(project: Path, output: Path) -> list[str]:
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
         shutil.copyfile(source, temporary)
-        os.chmod(temporary, 0o644)
+        # A script with a shebang is meant to be run directly.
+        with source.open("rb") as file:
+            executable = file.read(2) == b"#!"
+        os.chmod(temporary, 0o755 if executable else 0o644)
         os.replace(temporary, target)
         wanted.add(target)
         published.append(relative.as_posix())

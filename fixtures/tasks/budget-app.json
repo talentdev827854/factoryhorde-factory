@@ -1,0 +1,15 @@
+{
+  "specification": "I need a little program to keep track of my spending. It should be a single web page I can open from a local static server, nothing to install. I type what I bought, how much it cost, pick a category (food, transport, fun, other) and the date, and it goes into a table. Amounts are in euros. I want to see the total for the month I am looking at and how much went to each category, with some kind of chart. I should be able to move to the previous and next month. Wrong entries must be deletable, and I'd like to fix a typo in an entry without deleting it. Please don't lose my data when I close the browser. It would be nice to download everything as a CSV file and to load such a file back in. Don't let me enter nonsense like negative amounts or an empty description. My eyesight is not great, so keep it readable, and I mostly use it on my phone.",
+  "requirements": [
+    "A single page works from a local static server with no external resources and nothing to install.",
+    "An entry with description, amount in euros, category (food, transport, fun, other) and date can be added and appears in a table.",
+    "An empty description, a missing, zero, negative or non-numeric amount and a missing date are refused with a visible message.",
+    "The page shows the entries and the total for one month and lets the user move to the previous and next month.",
+    "The amount per category for the shown month is displayed, including a chart.",
+    "An entry can be deleted, and an existing entry can be edited.",
+    "Entries survive closing and reopening the browser.",
+    "All entries can be downloaded as a CSV file, and such a file can be loaded back in.",
+    "Text is large and high-contrast, and the page is fully usable at 390 pixels wide without horizontal scrolling."
+  ],
+  "checks": ["visual-v1"]
+}
