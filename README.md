@@ -232,9 +232,16 @@ The cost is an estimate from the token counts the proxy reports and Anthropic's 
 
 Verified here:
 
-- 35 tests pass on Python 3.11 under WSL Ubuntu 24.04. 2 are skipped because Chromium does not start
-  there: the browser-driven behavior checks of the shopping list and the unit converter. So
-  `browser_check.py`, its screenshots and the two website acceptance checkers have never run locally.
+- 40 tests pass on Python 3.11 under WSL Ubuntu 24.04. The 6 that need Chromium are skipped there and run
+  in CI.
+- The image of commit `59cc900` runs in Docker 29.6 with the executor's flags (read-only root, 2 GB, 1 CPU,
+  512 processes, no capabilities, an internal network whose only other member is a stand-in proxy). Its
+  Chromium checks a site in 6 to 9 seconds. The recorded model answers of the ten bridge runs below were
+  replayed through it, matched to their roles, with the pipeline source of the next commit mounted in: all
+  ten exit 0, nine deliver the graded project byte for byte and notes-api differs only in README wording.
+  It also finishes with `noexec` on `/tmp`, a 64 MB `/tmp` and an arbitrary UID, and on `docker stop` it
+  keeps the published project and exits within 4 seconds. Replays say nothing about a live model's
+  quality, time or cost; answers that were never recorded (visual review, second review) were neutral.
 - The model client was exercised through the real Anthropic SDK against a local stand-in for the proxy.
 - One end-to-end run per fixture with a real model answering through `devtools/bridge.py` (Claude
   Fable 5.2 agents replying by hand, not the production model or proxy), on the code before the
@@ -259,7 +266,7 @@ Verified here:
   estimates 0.85 and 0.9 for the two sites. In CI both sites load in Chromium with no error,
   no overflow and no small text at 390, 768 and 1280px. Estimated cost $0.59 to $2.08 per task
   ($6.25 for all six): test engineer 35%, developer 31%, reviewer 15%, debugger 11%. The reviewer found
-  6 real defects across the four non-website tasks; the judges then listed only defects outside the
+  4 real defects across the four non-website tasks; the judges then listed only defects outside the
   requirements (robustness and security details), which a stricter real judge may still count.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
@@ -269,10 +276,9 @@ Not verified, and to do before committing the image on chain:
 
 - **No run through the production model and proxy.** The bridge runs prove the workflow and prompts
   produce passing projects; they do not measure Opus 5.5 through OpenRouter, real token counts or time.
-- **The visual review has not run for real.** In CI all 39 tests pass with Chromium and the
-  screenshots it would be shown are produced, but no model has reviewed them inside a factory run.
-- **The image builds in CI but has never been run.** The publish workflow pushes it to GHCR; nobody
-  has started it with the executor's flags or put it through the upstream runner.
+- **The visual review has not run for real.** The image takes the screenshots and sends them, but no model
+  has reviewed them inside a factory run.
+- **The upstream runner.** The image has run with the executor's flags, not through FactoryHorde's runner.
 - **Model IDs through the proxy.** OpenRouter lists `anthropic/claude-opus-5.5` and
   `anthropic/claude-sonnet-5.5`. Whether its Anthropic-compatible endpoint also takes the Anthropic
   spellings is untested, so both are in the fallback list and an unknown one is skipped.

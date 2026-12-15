@@ -205,3 +205,36 @@ def test_requirement_the_reviewer_finds_unmet_is_repaired_and_checked_again(fact
     ]
     assert [f"- {finding}" in text for text in reviews] == [False, True]
     assert (report(factory_env)["reviews"], report(factory_env)["review"]["approve"]) == (2, True)
+
+
+def test_review_written_as_prose_is_asked_for_again(factory_env):
+    """A verdict that does not parse must not pass for an approval."""
+    task = write_input(factory_env.input, "todo")
+    plan = scripts("todo", task, "working", [["Looked into it."]])
+    plan["reviewer"] = [[[("list_files", {})], "done does not store completion.", REJECT], [APPROVE]]
+
+    code = main(client=ScriptedModel(plan))
+
+    summary = report(factory_env)
+    assert (code, [s["stage"] for s in summary["stages"]].count("debugger"), summary["reviews"], summary["review"]["parsed"]) == (0, 1, 2, True)
+
+
+def test_check_that_fails_only_once_starts_no_repair(factory_env):
+    task = write_input(factory_env.input, "todo")
+    plan = scripts("todo", task, "working", [["unused"]])
+    flaky = """from pathlib import Path
+
+runs = Path("runs.txt")
+count = len(runs.read_text()) if runs.exists() else 0
+runs.write_text("x" * (count + 1))
+print("FAIL R1 timed out" if count == 0 else "PASS R1")
+raise SystemExit(count == 0)
+"""
+    plan["tester"] = [[writes({"run_checks.py": flaky}), "Done."]]
+    model = ScriptedModel(plan)
+
+    code = main(client=model)
+
+    summary = report(factory_env)
+    assert (code, summary["rounds"], "debugger" in model.runs) == (0, [{"round": 1, "defects": 0, "warnings": 1}], False)
+    assert any("failed once and passed when repeated: FAIL R1 timed out" in r["messages"][0]["content"] for r in model.requests)

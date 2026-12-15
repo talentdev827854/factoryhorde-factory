@@ -161,7 +161,10 @@ def parse_json(text: str) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
-def ask_json(llm: LLM, role: str, system: str, prompt: str) -> dict | None:
+JSON_ONLY = "That was not a single JSON object. Reply with the JSON object only."
+
+
+def ask_json(llm: LLM, role: str, system: str, prompt: str | list[dict]) -> dict | None:
     """One reply parsed as JSON, asking once more when the first is not an object."""
     messages: list = [{"role": "user", "content": prompt}]
     for _ in range(2):
@@ -170,7 +173,7 @@ def ask_json(llm: LLM, role: str, system: str, prompt: str) -> dict | None:
         if parsed is not None:
             return parsed
         messages.append({"role": "assistant", "content": message.content})
-        messages.append({"role": "user", "content": "That was not a single JSON object. Reply with the JSON object only."})
+        messages.append({"role": "user", "content": JSON_ONLY})
     return None
 
 
@@ -182,15 +185,25 @@ class AgentRun:
 
 
 def run_agent(
-    llm: LLM, role: str, system: str, prompt: str, toolbox: Toolbox, max_steps: int, seconds: float
+    llm: LLM,
+    role: str,
+    system: str,
+    prompt: str,
+    toolbox: Toolbox,
+    max_steps: int,
+    seconds: float,
+    json_reply: bool = False,
 ) -> AgentRun:
     """Let a role work with its tools until it answers without calling one.
+
+    With json_reply, an answer that holds no JSON object is asked for once more.
 
     The conversation is append-only: replies go back unchanged, as the API requires for thinking blocks.
     """
     ends = time.monotonic() + seconds
     messages: list = [{"role": "user", "content": prompt}]
     last_text = ""
+    step, stopped = 0, "max_steps"
     for step in range(1, max_steps + 1):
         message = llm.complete(role, system, messages, toolbox.schemas)
         if message.stop_reason == "max_tokens":
@@ -207,7 +220,8 @@ def run_agent(
         last_text = text_of(message) or last_text
         calls = [block for block in message.content if block.type == "tool_use"]
         if not calls:
-            return AgentRun(last_text, step, "done")
+            stopped = "done"
+            break
         results: list[dict] = []
         for call in calls:
             output, failed = toolbox.call(call.name, call.input)
@@ -220,5 +234,10 @@ def run_agent(
         messages.append({"role": "user", "content": results})
         log("agent_step", role=role, step=step, tools=[call.name for call in calls])
         if out_of_time and step > 1 and time.monotonic() > ends + 60:
-            return AgentRun(last_text, step, "time")
-    return AgentRun(last_text, max_steps, "max_steps")
+            stopped = "time"
+            break
+    if json_reply and parse_json(last_text) is None:
+        log("json_reply_missing", role=role, stopped=stopped)
+        messages.append({"role": "user", "content": JSON_ONLY})
+        last_text = text_of(llm.complete(role, system, messages, toolbox.schemas)) or last_text
+    return AgentRun(last_text, step, stopped)

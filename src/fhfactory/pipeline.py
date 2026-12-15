@@ -36,6 +36,10 @@ class StopRequested(Exception):
 STOPPING = (OutOfTime, BudgetExceeded, LLMUnavailable, Refused, StopRequested)
 
 
+# A failed run of the checks is repeated only while this much time is left.
+RECHECK_MIN_SECONDS = 300
+
+
 @dataclass
 class Evaluation:
     """What the model-free checks and the tester's script say about the project right now."""
@@ -97,7 +101,7 @@ class Factory:
         self.summary["stages"].append(entry)
         log("stage_done", **entry)
 
-    def _agent(self, role: str, template: str, prompt: str, toolbox: Toolbox) -> agents.AgentRun:
+    def _agent(self, role: str, template: str, prompt: str, toolbox: Toolbox, json_reply: bool = False) -> agents.AgentRun:
         self.deadline.require(MIN_SECONDS[role] + self.config.finalize_reserve_seconds)
         started = time.monotonic()
         result = agents.run_agent(
@@ -108,6 +112,7 @@ class Factory:
             toolbox,
             self.config.max_steps[role],
             self.config.total_seconds * TIME_SHARE[role],
+            json_reply,
         )
         self._stage(role, started, steps=result.steps, stopped=result.stopped)
         return result
@@ -184,6 +189,15 @@ class Factory:
             self._toolbox(self.qa, readable=(self.project,)),
         )
 
+    def _run_checks(self) -> tuple[list[str], str]:
+        """The failures run_checks.py reports, and everything it printed."""
+        timeout = max(30, min(300, self.deadline.remaining() - self.config.finalize_reserve_seconds))
+        code, output = run(f'"{sys.executable}" run_checks.py', self.qa, timeout, self.home)
+        failures = [line for line in output.splitlines() if line.startswith("FAIL")]
+        if code != 0 and not failures:
+            failures = [f"run_checks.py exited with code {code} without a result"]
+        return failures, output
+
     def evaluate(self) -> Evaluation:
         started = time.monotonic()
         report = verify(
@@ -197,13 +211,17 @@ class Factory:
         )
         evaluation = Evaluation(report)
         if (self.qa / "run_checks.py").is_file():
-            timeout = max(30, min(300, self.deadline.remaining() - self.config.finalize_reserve_seconds))
-            code, output = run(f'"{sys.executable}" run_checks.py', self.qa, timeout, self.home)
+            failures, output = self._run_checks()
+            if failures and self.deadline.remaining() > RECHECK_MIN_SECONDS + self.config.finalize_reserve_seconds:
+                # A check that passes when repeated is unstable: the reviewer hears of it, but it counts as no
+                # defect, so it can neither start a repair nor hold back a good one.
+                first, (failures, output) = failures, self._run_checks()
+                if not failures:
+                    log("unstable_checks", failed_once=first)
+                    report.warnings.extend(f"A check failed once and passed when repeated: {line}" for line in first)
             evaluation.harness_ran = True
             evaluation.harness_output = self.harness_output = output
-            evaluation.harness_failures = [line for line in output.splitlines() if line.startswith("FAIL")]
-            if code != 0 and not evaluation.harness_failures:
-                evaluation.harness_failures = [f"run_checks.py exited with code {code} without a result"]
+            evaluation.harness_failures = failures
         self._stage(
             "evaluate",
             started,
@@ -267,6 +285,7 @@ class Factory:
             )
             + "\n\nReview the project in the working directory now.",
             self._toolbox(self.review, READ_ONLY_TOOLS),
+            json_reply=True,
         )
         verdict = agents.parse_json(result.text) or {}
         defects = [str(d) for d in verdict.get("defects") or [] if d]
@@ -301,8 +320,8 @@ class Factory:
             data = base64.standard_b64encode(shot.read_bytes()).decode()
             content.append({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}})
         content.append({"type": "text", "text": f"{self._context()}\n\nList the visual defects now."})
-        message = self.llm.complete("reviewer", agents.system_prompt(agents.VISUAL_REVIEWER, True), [{"role": "user", "content": content}])
-        issues = [str(i) for i in (agents.parse_json(agents.text_of(message)) or {}).get("issues") or [] if i]
+        answer = agents.ask_json(self.llm, "reviewer", agents.system_prompt(agents.VISUAL_REVIEWER, True), content) or {}
+        issues = [str(i) for i in answer.get("issues") or [] if i]
         self.summary["visual_review"] = {"screenshots": len(shots), "issues": issues}
         self._stage("visual_review", started, issues=len(issues))
         return [f"Visual: {issue}" for issue in issues]

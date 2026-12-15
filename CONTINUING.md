@@ -16,7 +16,7 @@ FactoryHorde actually runs and every assumption this code makes.
 | Test suite | 35 passed, 2 skipped (Chromium did not start under WSL, so the browser-driven website checks never ran there) |
 | Run against a real model | Once per fixture through `devtools/bridge.py` with Claude agents answering by hand: todo 7/7, samplelib 4/4, both websites delivered but not graded (no browser). See the README's Status table. **Never** with the production model through the proxy |
 | Visual review of websites (screenshots to the model) | Written, covered by a scripted test only; no real screenshot has been reviewed |
-| Docker image | **Never built** (the development machine had no Docker) |
+| Docker image | Built in CI and run with the executor's flags on replayed model answers, never with a live model |
 | Judged by FactoryHorde's judge | **Never** |
 | Committed on chain | **No** |
 
