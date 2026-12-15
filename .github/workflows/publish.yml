@@ -25,7 +25,7 @@ jobs:
         run: |
           uv export --frozen --no-dev --no-emit-project --format requirements-txt -o requirements.lock
           uv export --frozen --no-dev --no-emit-project --extra browser --format requirements-txt -o requirements-browser.lock
-          git diff --exit-code requirements.lock requirements-browser.lock
+          git -c core.fileMode=false diff --exit-code requirements.lock requirements-browser.lock
 
   publish:
     needs: test

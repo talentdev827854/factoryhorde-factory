@@ -256,11 +256,11 @@ Not verified, and to do before committing the image on chain:
 
 - **No run through the production model and proxy.** The bridge runs prove the workflow and prompts
   produce passing projects; they do not measure Opus 5.5 through OpenRouter, real token counts or time.
-- **Websites never seen in a browser.** Neither the factory's browser check and visual review nor the
-  two website acceptance checkers have run against a generated site.
-- **The image has not been built.** There was no Docker on the development machine. The first CI run
-  passed the test step and failed the lock-export comparison, so the image job was skipped; the
-  workflow now pins the uv version used to write the locks.
+- **No model-generated website seen in a browser.** In CI all 37 tests pass with Chromium, so the
+  browser check and the website acceptance checkers work on the hand-written fixture sites. The sites
+  the model generated in the bridge runs, and the visual review, have not been through a browser.
+- **The image build is unconfirmed.** There was no Docker on the development machine; check the
+  latest run of the publish workflow.
 - **Model IDs through the proxy.** OpenRouter lists `anthropic/claude-opus-5.5` and
   `anthropic/claude-sonnet-5.5`. Whether its Anthropic-compatible endpoint also takes the Anthropic
   spellings is untested, so both are in the fallback list and an unknown one is skipped.
