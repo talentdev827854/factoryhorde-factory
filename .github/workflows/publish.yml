@@ -21,6 +21,14 @@ jobs:
       - run: uv sync --frozen --extra browser
       - run: uv run playwright install --with-deps --only-shell chromium
       - run: uv run pytest
+        env:
+          FACTORY_SHOTS_DIR: ${{ runner.temp }}/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
       - name: Lock exports match uv.lock
         run: |
           uv export --frozen --no-dev --no-emit-project --format requirements-txt -o requirements.lock

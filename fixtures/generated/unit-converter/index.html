@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unit converter</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">Unit converter</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Converter</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card hero">
+      <div class="hero-text">
+        <h1>Unit converter</h1>
+        <p>Convert distances between kilometres and miles, rounded to two decimals.</p>
+      </div>
+      <svg class="hero-art" viewBox="0 0 240 150" width="240" height="150" role="img" aria-labelledby="hero-art-title">
+        <title id="hero-art-title">A road with a distance sign and a ruler</title>
+        <rect x="0" y="0" width="240" height="150" rx="12" fill="#e3edf7"/>
+        <circle cx="198" cy="34" r="16" fill="#f5b942"/>
+        <path d="M0 112 L240 84 L240 150 L0 150 Z" fill="#52606d"/>
+        <path d="M14 128 L54 123 M84 119 L124 114 M154 110 L194 105" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        <rect x="56" y="30" width="6" height="74" fill="#1f2933"/>
+        <rect x="24" y="22" width="70" height="40" rx="6" fill="#0b5cad"/>
+        <rect x="34" y="34" width="50" height="5" rx="2" fill="#ffffff"/>
+        <rect x="34" y="45" width="32" height="5" rx="2" fill="#ffffff"/>
+        <rect x="118" y="46" width="100" height="22" rx="4" fill="#ffffff" stroke="#1f2933" stroke-width="2"/>
+        <path d="M128 46 V56 M138 46 V52 M148 46 V56 M158 46 V52 M168 46 V56 M178 46 V52 M188 46 V56 M198 46 V52 M208 46 V56" stroke="#1f2933" stroke-width="2"/>
+      </svg>
+    </section>
+
+    <section class="card" aria-label="Converter">
+      <div class="field">
+        <label for="km">Kilometres</label>
+        <div class="field-row">
+          <input id="km" type="text" inputmode="decimal" autocomplete="off">
+          <button type="button" id="to-miles">To miles</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mi">Miles</label>
+        <div class="field-row">
+          <input id="mi" type="text" inputmode="decimal" autocomplete="off">
+          <button type="button" id="to-km">To kilometres</button>
+        </div>
+      </div>
+
+      <h2 class="result-heading">Result</h2>
+      <p id="result" class="result" role="status" aria-live="polite"></p>
+    </section>
+
+    <p class="page-link"><a href="about.html">About this converter</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">1 mile = 1.609344 kilometres</div>
+  </footer>
+</body>
+</html>

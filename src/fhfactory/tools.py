@@ -55,6 +55,8 @@ SCHEMAS = {
 
 def clean_env(home: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not any(marker in k.upper() for marker in SECRET_ENV_MARKERS)}
+    # Playwright looks for its browsers under HOME, which is replaced below.
+    env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / ".cache" / "ms-playwright"))
     env.update(HOME=str(home), PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", NO_COLOR="1", CI="1")
     # `python` in a command is the interpreter the factory itself runs on.
     env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH", "")])

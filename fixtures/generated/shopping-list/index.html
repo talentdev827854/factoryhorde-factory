@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopping list</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <header class="hero">
+      <svg class="hero-picture" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Shopping basket">
+        <circle cx="60" cy="60" r="58" fill="#e3f1e7"/>
+        <path d="M38 52 L54 26" stroke="#1b6e3c" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M82 52 L66 26" stroke="#1b6e3c" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <circle cx="48" cy="44" r="9" fill="#d9482b"/>
+        <path d="M48 35 q2 -6 7 -6" stroke="#1b6e3c" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <circle cx="70" cy="43" r="10" fill="#f0a830"/>
+        <rect x="22" y="50" width="76" height="11" rx="5.5" fill="#1b6e3c"/>
+        <path d="M29 61 H91 L84 94 a6 6 0 0 1 -6 5 H42 a6 6 0 0 1 -6 -5 Z" fill="#2f9156"/>
+        <path d="M46 68 V91 M60 68 V91 M74 68 V91" stroke="#e3f1e7" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <h1>Shopping list</h1>
+    </header>
+
+    <form id="add-form" class="add-form">
+      <label for="item-input">Item</label>
+      <div class="add-row">
+        <input type="text" id="item-input" name="item" autocomplete="off">
+        <button type="submit" id="add-button" class="button">Add</button>
+      </div>
+    </form>
+
+    <ul id="item-list" class="item-list"></ul>
+    <p id="empty-message" class="empty-message">Your list is empty.</p>
+  </main>
+</body>
+</html>
