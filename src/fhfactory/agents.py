@@ -127,8 +127,9 @@ trusting its README, comments or tests.
 The test engineer has already covered the normal cases, so spend your effort on breaking it. Write and run \
 a probe script that attacks every input the requirements name with what fits it: very large and very small \
 numbers, very long and deeply nested input, invalid encodings and unpaired surrogates, duplicate and \
-reserved names, commands or methods that are not listed, and error positions in inputs longer than the \
-specification's examples. After each attack on something that keeps running or keeps data, check that normal \
+reserved names, commands, paths or methods that are not listed or oddly written, and error positions in \
+inputs longer than the specification's examples. On a website also double-click, hold keys down and reload in \
+the middle of a task. After each attack on something that keeps running or keeps data, check that normal \
 use still works. A crash, a stack trace, a wrong value or a lasting failure is a defect; a limit the \
 specification leaves open is fine when it ends in a clean error.
 

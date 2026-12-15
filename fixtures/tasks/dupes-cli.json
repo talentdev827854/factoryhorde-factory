@@ -1,0 +1,15 @@
+{
+  "specification": "I have years of photos and documents copied all over my disk and want to find the duplicates. Write me a command-line tool in Python (standard library only), one file called dupes.py.\n\n`python dupes.py scan FOLDER [FOLDER ...]` looks through the folders and everything below them and prints groups of files with identical content. Only the content counts, not the name or date. Print it like this:\n\n```\n3 files, 2048 bytes each\n  a/one.jpg\n  b/copy of one.jpg\n  c/one (1).jpg\n```\n\nwith an empty line between groups, the group that wastes the most space first (wasted = size times the number of extra copies), and on equal waste the group whose first path sorts first. Paths are printed as given on the command line plus the part below, with forward slashes, sorted inside a group. Finish with a line like `2 groups, 3 extra files, 5120 bytes wasted`, after an empty line. If there are none, print only `No duplicates found`.\n\nIgnore empty files and do not follow symbolic links. If the same file is reachable twice because I gave overlapping folders, it is not a duplicate of itself.\n\nOptions for scan:\n- `--min-size BYTES` ignores smaller files.\n- `--ext jpg,png` looks only at these extensions, ignoring upper and lower case.\n- `--json` prints a JSON array of `{\"size\": ..., \"files\": [...]}` in the same order instead of text.\n\n`python dupes.py delete FOLDER [FOLDER ...]` takes the same filters, keeps the first file of each group and only prints what it would delete, one `would delete PATH` per line. Only with `--yes` it really deletes, printing `deleted PATH`. It must never delete the last copy of anything.\n\nA folder that does not exist is an error: message on standard error, exit code 2, nothing scanned or deleted. A file that cannot be read gets a warning on standard error and is skipped; the rest still works and the exit code is 1. Otherwise the exit code is 0.",
+  "requirements": [
+    "dupes.py runs with only the Python standard library and has the subcommands scan and delete.",
+    "scan finds files with identical content in all given folders and below, whatever their names, and never reports files that differ.",
+    "The text output has the specified group heading, indented sorted paths, blank lines and summary line, and prints only `No duplicates found` when there are none.",
+    "Groups are ordered by wasted space, largest first, then by first path.",
+    "Empty files and symbolic links are ignored, and overlapping folders do not make a file a duplicate of itself.",
+    "--min-size and --ext filter as described, for scan and for delete.",
+    "--json prints an array of objects with size and files in the same order.",
+    "delete without --yes only prints `would delete PATH` lines and changes nothing.",
+    "delete --yes deletes all but the first file of each group, prints `deleted PATH` lines, and never removes the last copy.",
+    "A missing folder gives an error on standard error and exit code 2 with nothing done; an unreadable file gives a warning, is skipped and leads to exit code 1."
+  ]
+}

@@ -298,14 +298,25 @@ Verified here:
   In notes-api a title with an unpaired surrogate also left the service failing until a restart. The
   recipes-site run had no visual review, because the test's own spending cap stopped it. The factory had
   approved all five. The reviewer is now told to attack every input instead of repeating normal cases; that
-  change has not had a live run.
+  change was first used in the three runs below.
+- Three live runs of tasks written after the last prompt change and never used to tune it, with commit
+  `f998ba8`, graded the same way:
+
+  | Task | Graded | Time | Billed | What cost points |
+  |---|---|---|---|---|
+  | rooms-api | 9.5/10 | 5 min 44 s | $1.10 | paths such as `//` answer 500 or 200 instead of 404 |
+  | dupes-cli | 10/10 | 4 min 57 s | $0.85 | nothing; on Windows it finds no duplicates |
+  | flashcards-site | 11/11, visual 0.93 | 17 min 27 s | $2.14 | nothing; a double tap can answer a card unseen |
+
+  The attacking reviewer found one real defect, in flashcards-site. The debugger then worked on it, with no
+  time left for a second review.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
   reviewer, so those two stages carry the repair loop.
 
 Not verified, and to do before committing the image on chain:
 
-- **Few live runs.** Eight runs of seven tasks say little about how results vary between runs or task types.
+- **Few live runs.** Eleven runs of ten tasks say little about how results vary between runs or task types.
 - **The upstream runner.** The image has run with the executor's flags, not through FactoryHorde's runner.
 - **Fallback models.** OpenRouter accepts the Anthropic spelling `claude-opus-5-5`; the fallback models in
   the list have never been needed, so they are untested.

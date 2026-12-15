@@ -1,0 +1,19 @@
+{
+  "specification": "A website for learning vocabulary with flash cards, for my daughter and her friends (age 11 to 13). Plain HTML, CSS and JavaScript that works from a static web server, no internet resources, no build step. Name of the site: \"Wordhop\".\n\nStart page (index.html): lists her decks with the number of cards and how many are due today. She can create a deck with a name, rename it and delete it (ask first). On the first visit there is one example deck \"Spanish animals\" with at least 10 cards.\n\nDeck page (deck.html?id=...): shows the cards of the deck in a list. She can add a card (front and back, both required), edit it and delete it. She can also paste many cards at once into a text field, one per line as `front = back`; lines that do not fit are shown back to her with their line number and nothing is lost.\n\nLearning page (learn.html?id=...): shows the due cards one by one. First only the front; the button \"Show answer\" reveals the back, then \"I knew it\" and \"Not yet\". It uses five boxes: a new card is in box 1 and due at once. \"I knew it\" moves a card one box up (at most box 5), \"Not yet\" puts it back in box 1. After an answer the card is due again in 1, 2, 4, 8 or 16 days for the box it is now in, 1 to 5, but a \"Not yet\" card also comes again at the end of the same round until she knows it. When no card is left: \"All done for today!\" with how many cards were learned. The keyboard works too: space shows the answer, 1 is \"Not yet\", 2 is \"I knew it\".\n\nEverything is saved in the browser and survives a reload. It should look friendly and cheerful without being babyish, work well on a phone, and have its own small mascot drawn for the site.",
+  "requirements": [
+    "index.html, deck.html and learn.html work from a static server, load no external resources and show the site name Wordhop.",
+    "The start page lists decks with their number of cards and number of due cards, and the first visit shows the deck Spanish animals with at least 10 cards.",
+    "Decks can be created, renamed and deleted, and deleting asks for confirmation.",
+    "On the deck page cards can be added, edited and deleted, and an empty front or back is refused with a visible message.",
+    "Pasting several lines of `front = back` adds the cards, and lines that do not fit are shown with their line number while their text stays available.",
+    "The learning page shows only the front until Show answer is used, and then offers I knew it and Not yet.",
+    "Cards move between the five boxes as described and become due again after 1, 2, 4, 8 or 16 days.",
+    "A card answered with Not yet comes again in the same round until it is known, and the round ends with `All done for today!` and the number of cards learned.",
+    "The keys space, 1 and 2 work on the learning page.",
+    "Decks, cards and progress survive a reload.",
+    "The pages are usable and look finished at 390 pixels wide, and the site has its own drawn mascot."
+  ],
+  "checks": [
+    "visual-v1"
+  ]
+}
