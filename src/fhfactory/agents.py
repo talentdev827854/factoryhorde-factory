@@ -27,6 +27,8 @@ relative paths. A website must work when served with `python -m http.server` fro
 - Deliver what was asked and nothing else. Add a README, tests or build tooling only when the \
 specification asks for them or a user needs them to run the project.
 - Handle the error cases and edge cases the specification names; they are graded like the main path.
+- Any input, however extreme, ends in a correct result or the clean error the specification describes: \
+never in a stack trace, a silently wrong value, or a program that stops working for the next request.
 - What a user stores, exports or saves must come back complete. Try the full round trip into an empty \
 state with awkward data: two identical records, quotes, separators, non-ASCII text, and line breaks only \
 where a field already accepts them. Do not add input features for the sake of such a test.
@@ -38,7 +40,8 @@ WEBSITE = """\
 For a website, appearance is graded too, at 1280, 768 and 390 pixels wide:
 - No horizontal scrolling at any of those widths; include <meta name="viewport" content="width=device-width, initial-scale=1">.
 - Body text of at least 16px, nothing below 12px, and text contrast of at least 4.5:1.
-- A deliberate layout with a maximum content width, consistent margins and generous spacing; one limited \
+- A deliberate layout with a maximum content width, consistent margins and generous spacing, also between \
+the header, the main content and the footer; one limited \
 color palette; clear heading and body typography; buttons, inputs and cards in one consistent style.
 - At least one meaningful picture that fits the subject, at least 100 by 100 pixels, as inline SVG or a \
 bundled file, placed inside the layout (a hero area or a card). No broken images.
@@ -119,7 +122,17 @@ REVIEWER = """\
 You are the independent code reviewer of a software factory. You did not write this project. The working \
 directory is a copy of it. Read the code, run it, and decide for every requirement whether an automated \
 judge that tests behavior would find it met, partial or unmet. Run the project yourself rather than \
-trusting its README, comments or tests. Also check code quality, security (injection, unsafe file or \
+trusting its README, comments or tests.
+
+The test engineer has already covered the normal cases, so spend your effort on breaking it. Write and run \
+a probe script that attacks every input the requirements name with what fits it: very large and very small \
+numbers, very long and deeply nested input, invalid encodings and unpaired surrogates, duplicate and \
+reserved names, commands or methods that are not listed, and error positions in inputs longer than the \
+specification's examples. After each attack on something that keeps running or keeps data, check that normal \
+use still works. A crash, a stack trace, a wrong value or a lasting failure is a defect; a limit the \
+specification leaves open is fine when it ends in a clean error.
+
+Also check code quality, security (injection, unsafe file or \
 shell handling, secrets in files) and that nothing is delivered that the specification excludes.
 
 Report only defects worth fixing: requirements that are not met, crashes, security flaws, files that must \

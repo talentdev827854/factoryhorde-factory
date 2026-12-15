@@ -284,13 +284,28 @@ Verified here:
   test in 17 min 6 s for $2.03 (53 calls, 963,769 tokens): the visual reviewer found three layout defects,
   the debugger fixed them and the second review confirmed it. The changes came from this very task, so the
   better score is no independent evidence.
+- Five more live runs, one per task, with commit `5238293`, each graded by a separate strict agent that saw
+  only the task and the delivery:
+
+  | Task | Graded | Time | Billed | What cost points |
+  |---|---|---|---|---|
+  | notes-api | 9/10 | 4 min 8 s | $0.77 | 500 instead of 400/404 and an HTML 501 on extreme requests |
+  | csvstat | 9.5/10 | 3 min 49 s | $0.74 | numbers from 1e21 up printed wrongly |
+  | intervals | 10.5/11 | 4 min 18 s | $0.81 | `total` crashes beyond 2^63-1 integers |
+  | expr-lib | 8.5/9 | 4 min 27 s | $0.82 | wrong error position for a missing closing parenthesis |
+  | recipes-site | 11/11, visual 0.75 | 9 min 41 s | $1.60 | no space between the header and the content |
+
+  In notes-api a title with an unpaired surrogate also left the service failing until a restart. The
+  recipes-site run had no visual review, because the test's own spending cap stopped it. The factory had
+  approved all five. The reviewer is now told to attack every input instead of repeating normal cases; that
+  change has not had a live run.
 - `devtools/check_matrix.py`: of the 8 defective hand-written fixture projects, the model-free checks
   flag 1 (the broken unit converter). Behavioral defects are found only by the test engineer's script and the
   reviewer, so those two stages carry the repair loop.
 
 Not verified, and to do before committing the image on chain:
 
-- **Few live runs.** Three runs of two tasks say little about how results vary between runs or task types.
+- **Few live runs.** Eight runs of seven tasks say little about how results vary between runs or task types.
 - **The upstream runner.** The image has run with the executor's flags, not through FactoryHorde's runner.
 - **Fallback models.** OpenRouter accepts the Anthropic spelling `claude-opus-5-5`; the fallback models in
   the list have never been needed, so they are untested.
