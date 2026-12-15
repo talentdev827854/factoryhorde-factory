@@ -1,0 +1,6 @@
+*
+!src/fhfactory
+!docker/factory-horde-factory
+!requirements.lock
+!requirements-browser.lock
+**/__pycache__

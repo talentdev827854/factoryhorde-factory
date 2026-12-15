@@ -1,0 +1,12 @@
+{
+  "specification": "Write a command-line to-do list manager in Python. Put the complete program in a single file named main.py that uses only the standard library, stores tasks in a JSON file, and supports the subcommands add, list, done and remove. Also write README.md describing installation and usage.",
+  "requirements": [
+    "The complete CLI is in main.py and uses only the Python standard library.",
+    "Tasks persist in a JSON file across invocations.",
+    "add creates a task.",
+    "list displays the stored tasks.",
+    "done marks the selected task complete.",
+    "remove deletes the selected task.",
+    "README.md describes installation and usage."
+  ]
+}

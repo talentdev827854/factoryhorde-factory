@@ -1,0 +1,163 @@
+"""The whole factory, from /input to /output, with a scripted model in place of the inference proxy.
+
+The generated project is graded by the acceptance checks of the real fixture task, never by the script.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+from acceptance import CHECKERS, score
+from conftest import ROOT, ScriptedModel, write_input, writes
+from variants import VARIANTS
+
+from fhfactory import agents
+from fhfactory.cli import main
+from fhfactory.pipeline import StopRequested
+
+APPROVE = json.dumps({"verdicts": [], "defects": [], "approve": True})
+REJECT = json.dumps({"verdicts": [], "defects": ["done does not store completion"], "approve": False})
+
+
+def harness(fixture: str) -> str:
+    """A run_checks.py as the test engineer would write it: one PASS/FAIL line per requirement."""
+    return f"""import sys
+from pathlib import Path
+
+sys.path.insert(0, {str(ROOT / "devtools")!r})
+from acceptance import CHECKERS
+
+failed = 0
+for check in CHECKERS[{fixture!r}](Path("../project").resolve()):
+    print(check.status.upper(), f"R{{check.requirement}}", check.detail)
+    failed += check.status == "fail"
+raise SystemExit(1 if failed else 0)
+"""
+
+
+def scripts(fixture: str, task: dict, built: str, debugger: list[list], review: str = APPROVE) -> dict:
+    requirements = [{"id": f"R{i}", "text": text, "verify": "run it"} for i, text in enumerate(task["requirements"], 1)]
+    return {
+        "analyst": [[json.dumps({"project_type": "python-cli", "requirements": requirements})]],
+        "architect": [["Stack: Python standard library."]],
+        "developer": [[writes(VARIANTS[fixture][built]), "Built."]],
+        "tester": [[writes({"run_checks.py": harness(fixture)}), [("run_command", {"command": "python run_checks.py"})], "Done."]],
+        "debugger": debugger,
+        "reviewer": [[[("list_files", {})], review]],
+    }
+
+
+def output_files(folder: Path) -> dict[str, str]:
+    return {p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def report(folders) -> dict:
+    return json.loads((folders.work / "report.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("fixture", ["todo", "samplelib"])
+def test_partial_project_is_repaired(factory_env, fixture):
+    task = write_input(factory_env.input, fixture)
+    fix = [[writes(VARIANTS[fixture]["working"]), "Fixed."]]
+
+    code = main(client=ScriptedModel(scripts(fixture, task, "partial", fix)))
+
+    summary = report(factory_env)
+    assert (code, [r["defects"] > 0 for r in summary["rounds"]], summary["remaining_defects"], summary["review"]["approve"]) == (
+        0,
+        [True, False],
+        0,
+        True,
+    )
+    assert output_files(factory_env.output) == VARIANTS[fixture]["working"]
+    assert score(CHECKERS[fixture](factory_env.output)) == 1.0
+
+
+def test_broken_project_that_cannot_be_fixed_is_still_delivered(factory_env):
+    task = write_input(factory_env.input, "todo")
+
+    code = main(client=ScriptedModel(scripts("todo", task, "broken", [["I could not fix it."]], REJECT)))
+
+    summary = report(factory_env)
+    assert code == 0
+    assert output_files(factory_env.output) == VARIANTS["todo"]["broken"]
+    assert summary["remaining_defects"] > 0
+    assert summary["review"]["approve"] is False
+    assert score(CHECKERS["todo"](factory_env.output)) < 0.5
+
+
+def test_fix_that_makes_things_worse_is_not_published(factory_env):
+    task = write_input(factory_env.input, "samplelib")
+    breaks_it = [[writes(VARIANTS["samplelib"]["broken"]), "Rewrote it."]]
+
+    code = main(client=ScriptedModel(scripts("samplelib", task, "working", breaks_it, REJECT)))
+
+    assert code == 0
+    assert output_files(factory_env.output) == VARIANTS["samplelib"]["working"]
+    assert report(factory_env)["remaining_defects"] == 0
+
+
+def test_spent_token_budget_keeps_the_first_build(factory_env, monkeypatch):
+    task = write_input(factory_env.input, "todo")
+    # Each scripted call reports 150 tokens: analyst, architect and the developer's two calls spend 600.
+    monkeypatch.setenv("FACTORY_TOKEN_BUDGET", "600")
+
+    code = main(client=ScriptedModel(scripts("todo", task, "working", [["unused"]])))
+
+    summary = report(factory_env)
+    assert (code, summary["total_tokens"], summary["stopped"].split(":")[0]) == (0, 600, "BudgetExceeded")
+    assert output_files(factory_env.output) == VARIANTS["todo"]["working"]
+
+
+def test_stop_request_publishes_what_exists(factory_env):
+    task = write_input(factory_env.input, "todo")
+
+    def stop():
+        raise StopRequested("stop signal received")
+
+    script = scripts("todo", task, "working", [["unused"]])
+    script["developer"] = [[writes(VARIANTS["todo"]["working"]), stop]]
+
+    code = main(client=ScriptedModel(script))
+
+    assert code == 0
+    assert output_files(factory_env.output) == VARIANTS["todo"]["working"]
+    assert report(factory_env)["stopped"] == "StopRequested: stop signal received"
+
+
+def test_mismatched_specification_hash_is_refused(factory_env):
+    write_input(factory_env.input, "todo")
+    (factory_env.input / "specification.md").write_text("Build something else.", encoding="utf-8")
+
+    assert main(client=ScriptedModel({})) == 2
+    assert output_files(factory_env.output) == {}
+
+
+def test_commands_never_see_credentials(factory_env, monkeypatch):
+    task = write_input(factory_env.input, "todo")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-very-secret")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "inference-proxy-token")
+    script = scripts("todo", task, "working", [["unused"]])
+    script["developer"] = [[writes(VARIANTS["todo"]["working"]), [("run_command", {"command": "env"})], "Built."]]
+    model = ScriptedModel(script)
+
+    main(client=model)
+
+    sent = json.dumps([r["messages"] for r in model.requests], default=str)
+    assert "PATH=" in sent
+    assert "sk-or-very-secret" not in sent and "inference-proxy-token" not in sent
+    assert "sk-or-very-secret" not in json.dumps(output_files(factory_env.output))
+
+
+def test_website_task_gets_design_guidance(factory_env):
+    task = write_input(factory_env.input, "shopping-list", checks=["visual-v1"])
+    script = scripts("shopping-list", task, "working", [["unused"]])
+    script["tester"] = [["No browser here."]]
+    model = ScriptedModel(script)
+
+    code = main(client=model)
+
+    developer = next(r for r in model.requests if "You are the developer" in r["system"])
+    assert code == 0
+    assert agents.WEBSITE in developer["system"]
+    assert output_files(factory_env.output) == VARIANTS["shopping-list"]["working"]

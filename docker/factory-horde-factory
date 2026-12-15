@@ -1,0 +1,5 @@
+#!/bin/sh
+# The factory-v1 command. The executor overrides the image's entrypoint with this exact path.
+set -eu
+mkdir -p "${HOME:-/tmp/home}"
+exec python -m fhfactory "$@"

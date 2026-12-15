@@ -1,0 +1,2 @@
+# The entrypoint is a shell script that runs in a Linux container; CRLF would break it.
+* text=auto eol=lf

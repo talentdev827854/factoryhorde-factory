@@ -1,0 +1,33 @@
+[project]
+name = "fhfactory"
+version = "0.1.0"
+description = "A reusable multi-agent software factory for Bittensor SN12 FactoryHorde"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=1.0",
+    # Runs the test suites of generated Python projects inside the factory container.
+    "pytest>=8",
+]
+
+[project.optional-dependencies]
+# Headless Chromium checks of generated websites, the same way the judge drives them.
+browser = ["playwright>=1.50"]
+
+[project.scripts]
+factory-horde-factory = "fhfactory.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fhfactory"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
